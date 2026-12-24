@@ -2,7 +2,7 @@ import { app, safeStorage } from 'electron'
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, unlinkSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { createHash, randomBytes, randomUUID } from 'node:crypto'
-import type { AccountInput, AccountRuntime, ProxyConfig, PublicAccount, QuotaPoint, QuotaSnapshot, TasteInput, TastePreset } from '../shared/types'
+import type { AccountInput, AccountRuntime, PanelAnswer, PanelHistoryEntry, ProxyConfig, PublicAccount, QuotaPoint, QuotaSnapshot, TasteInput, TastePreset } from '../shared/types'
 import { parseProxyUrl } from './proxy'
 import { parseTotpInput, type TotpParams } from './totp'
 import type { PortableAccount } from './vaultfile'
@@ -163,6 +163,55 @@ interface VaultFile {
   version: 1
   accounts: StoredAccount[]
   settings: VaultSettings
+  panelHistory?: PanelHistoryEntry[]
+}
+
+function cleanPanelAnswers(raw: unknown): PanelAnswer[] {
+  if (!Array.isArray(raw)) return []
+  const out: PanelAnswer[] = []
+  for (const x of raw) {
+    if (!x || typeof x !== 'object') continue
+    const a = x as Partial<PanelAnswer>
+    if (typeof a.label !== 'string' || !a.label) continue
+    out.push({
+      accountId: typeof a.accountId === 'string' ? a.accountId : '',
+      label: a.label.slice(0, 80),
+      text: typeof a.text === 'string' ? a.text.slice(0, 20000) : '',
+      ms: Number.isFinite(Number(a.ms)) ? Math.max(0, Math.floor(Number(a.ms))) : 0,
+      ok: a.ok === true,
+      ...(typeof a.error === 'string' ? { error: a.error.slice(0, 500) } : {})
+    })
+  }
+  return out
+}
+
+function cleanPanelHistory(raw: unknown): PanelHistoryEntry[] {
+  if (!Array.isArray(raw)) return []
+  const out: PanelHistoryEntry[] = []
+  for (const x of raw) {
+    if (!x || typeof x !== 'object') continue
+    const e = x as Partial<PanelHistoryEntry>
+    if (typeof e.id !== 'string' || !e.id) continue
+    if (typeof e.prompt !== 'string') continue
+    const answers = cleanPanelAnswers(e.answers)
+    if (answers.length === 0 && !e.judge) continue
+    const judgeRaw = e.judge && typeof e.judge === 'object' ? cleanPanelAnswers([e.judge])[0] : undefined
+    out.push({
+      id: e.id,
+      at: Number.isFinite(Number(e.at)) ? Number(e.at) : Date.now(),
+      prompt: e.prompt.slice(0, 4000),
+      tasteName: typeof e.tasteName === 'string' && e.tasteName ? e.tasteName.slice(0, 60) : null,
+      accounts: Array.isArray(e.accounts) ? e.accounts.filter((a): a is string => typeof a === 'string').slice(0, 8) : [],
+      answers,
+      ...(judgeRaw ? { judge: judgeRaw } : {}),
+      winnerLabel: typeof e.winnerLabel === 'string' && e.winnerLabel ? e.winnerLabel.slice(0, 80) : null,
+      imageCount: Number.isFinite(Number(e.imageCount)) ? Math.max(0, Math.floor(Number(e.imageCount))) : 0,
+      source: e.source === 'batch' ? 'batch' : 'panel',
+      sceneName: typeof e.sceneName === 'string' ? e.sceneName.slice(0, 200) : null
+    })
+    if (out.length >= 100) break
+  }
+  return out.sort((a, b) => b.at - a.at)
 }
 
 export function resolveDataDir(): string {
@@ -240,7 +289,8 @@ export class Vault {
         tastes: [],
         language: 'id',
         gateway: { enabled: false, port: 8790, hourlyLimit: 30, minIntervalMs: 4000, queueWaitMs: 15000, keys: [], reuseThread: false, webhookUrl: '', reservePct: 0, usageDaily: [] }
-      }
+      },
+      panelHistory: []
     }
   }
 
@@ -330,7 +380,8 @@ export class Vault {
               ? { x: typeof wb.x === 'number' ? wb.x : undefined, y: typeof wb.y === 'number' ? wb.y : undefined, width: wb.width, height: wb.height }
               : null,
           gateway
-        }
+        },
+        panelHistory: cleanPanelHistory((raw as { panelHistory?: unknown }).panelHistory)
       }
     } catch (err) {
       console.error('[vault] gagal baca vault.json, backup lalu mulai baru', err)
@@ -686,6 +737,37 @@ export class Vault {
       totp = this.totpCache.get(id) ?? undefined
     }
     return { email: acc.email, password: await decryptSecret(acc.password), totp }
+  }
+
+  /** Arsip hasil Panel/Batch (terbaru dulu, maks 100 entri). */
+  listPanelHistory(): PanelHistoryEntry[] {
+    return (this.data.panelHistory ?? []).map((e) => ({ ...e, answers: e.answers.map((a) => ({ ...a })), judge: e.judge ? { ...e.judge } : undefined }))
+  }
+
+  addPanelHistory(input: Omit<PanelHistoryEntry, 'id' | 'at'>): PanelHistoryEntry {
+    const entry: PanelHistoryEntry = { ...input, id: `ph-${randomUUID()}`, at: Date.now() }
+    const list = this.data.panelHistory ?? (this.data.panelHistory = [])
+    list.unshift(entry)
+    if (list.length > 100) list.length = 100
+    this.save()
+    return entry
+  }
+
+  setPanelWinner(entryId: string, winnerLabel: string | null): boolean {
+    const entry = (this.data.panelHistory ?? []).find((e) => e.id === entryId)
+    if (!entry) return false
+    entry.winnerLabel = winnerLabel && winnerLabel.trim() ? winnerLabel.trim().slice(0, 80) : null
+    this.save()
+    return true
+  }
+
+  deletePanelHistory(entryId: string): boolean {
+    const list = this.data.panelHistory ?? []
+    const next = list.filter((e) => e.id !== entryId)
+    if (next.length === list.length) return false
+    this.data.panelHistory = next
+    this.save()
+    return true
   }
 
   /** Daftar preset taste (copy biar aman dari mutasi luar). */

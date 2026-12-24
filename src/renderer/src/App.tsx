@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { AccountInput, AppState, CopyResult, NavAction, PublicAccount, QuotaCheckResult } from '../../shared/types'
 import { AccountModal } from './components/AccountModal'
+import { BatchModal } from './components/BatchModal'
 import { EmptyState } from './components/EmptyState'
 import { GroupChatModal } from './components/GroupChatModal'
+import { HistoryModal } from './components/HistoryModal'
 import { PanelModal } from './components/PanelModal'
 import { QuickSwitcher } from './components/QuickSwitcher'
 import { ShortcutsModal } from './components/ShortcutsModal'
@@ -51,6 +53,8 @@ export function App() {
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [groupOpen, setGroupOpen] = useState(false)
   const [panelOpen, setPanelOpen] = useState(false)
+  const [batchOpen, setBatchOpen] = useState(false)
+  const [historyOpen, setHistoryOpen] = useState(false)
   const [shortcutsOpen, setShortcutsOpen] = useState(false)
   const [paletteOpen, setPaletteOpen] = useState(false)
   const [toasts, setToasts] = useState<ToastItem[]>([])
@@ -127,15 +131,15 @@ export function App() {
       if (e.key !== '?') return
       const t = e.target as HTMLElement | null
       if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)) return
-      if (modal || settingsOpen || groupOpen || panelOpen || paletteOpen) return
+      if (modal || settingsOpen || groupOpen || panelOpen || batchOpen || historyOpen || paletteOpen) return
       e.preventDefault()
       setShortcutsOpen(true)
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [modal, settingsOpen, groupOpen, panelOpen, paletteOpen])
+  }, [modal, settingsOpen, groupOpen, panelOpen, batchOpen, historyOpen, paletteOpen])
 
-  const overlay = modal !== null || settingsOpen || groupOpen || panelOpen || paletteOpen || shortcutsOpen
+  const overlay = modal !== null || settingsOpen || groupOpen || panelOpen || batchOpen || historyOpen || paletteOpen || shortcutsOpen
   useEffect(() => {
     void window.musemux.setOverlay(overlay)
   }, [overlay])
@@ -370,8 +374,25 @@ export function App() {
       {groupOpen && <GroupChatModal accounts={accounts} onClose={() => setGroupOpen(false)} onToast={toast} />}
 
       {panelOpen && (
-        <PanelModal accounts={accounts} tastes={state.settings.tastes} onClose={() => setPanelOpen(false)} onToast={toast} />
+        <PanelModal
+          accounts={accounts}
+          tastes={state.settings.tastes}
+          onClose={() => setPanelOpen(false)}
+          onToast={toast}
+          onOpenBatch={() => {
+            setPanelOpen(false)
+            setBatchOpen(true)
+          }}
+          onOpenHistory={() => {
+            setPanelOpen(false)
+            setHistoryOpen(true)
+          }}
+        />
       )}
+
+      {batchOpen && <BatchModal accounts={accounts} tastes={state.settings.tastes} onClose={() => setBatchOpen(false)} onToast={toast} />}
+
+      {historyOpen && <HistoryModal onClose={() => setHistoryOpen(false)} onToast={toast} />}
 
       {shortcutsOpen && <ShortcutsModal onClose={() => setShortcutsOpen(false)} />}
 
@@ -394,6 +415,14 @@ export function App() {
           onOpenPanel={() => {
             setPaletteOpen(false)
             setPanelOpen(true)
+          }}
+          onOpenBatch={() => {
+            setPaletteOpen(false)
+            setBatchOpen(true)
+          }}
+          onOpenHistory={() => {
+            setPaletteOpen(false)
+            setHistoryOpen(true)
           }}
           onOpenSettings={() => {
             setPaletteOpen(false)

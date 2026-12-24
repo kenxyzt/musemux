@@ -11,6 +11,8 @@ interface PanelModalProps {
   tastes: TastePreset[]
   onClose(): void
   onToast(text: string, tone?: 'ok' | 'err'): void
+  onOpenBatch?(): void
+  onOpenHistory?(): void
 }
 
 const MAX_PANEL_ACCOUNTS = 4
@@ -58,6 +60,14 @@ const EN: Record<string, string> = {
   'Akun juri': 'Judge account',
   'Akun juri yang nilai semua jawaban (otomatis = peserta pertama yang jawab sukses)': 'Judge account that scores all answers (auto = first participant to answer successfully)',
   'Juri otomatis (pertama sukses)': 'Auto judge (first success)',
+  'Riwayat': 'History',
+  'Pilih pemenang': 'Pick winner',
+  'Jadi pemenang': 'Make winner',
+  'Pemenang': 'Winner',
+  '{label} ditandai pemenang': '{label} marked as winner',
+  'Pemenang dibersihkan': 'Winner cleared',
+  'Pemenang: {label}': 'Winner: {label}',
+  'Tandai akun ini pemenang (masuk leaderboard)': 'Mark this account as winner (counts on leaderboard)',
   'Juri: {label}': 'Judge: {label}',
   'Panel jalan…': 'Panel running…',
   'Jalankan panel': 'Run panel',
@@ -90,7 +100,7 @@ function cleanErr(err: unknown): string {
  * Panel — Best-of-N: satu prompt (+ gambar) dikirim ke beberapa akun Muse,
  * jawabannya ditampilin berdampingan buat dibandingin.
  */
-export function PanelModal({ accounts, tastes, onClose, onToast }: PanelModalProps) {
+export function PanelModal({ accounts, tastes, onClose, onToast, onOpenBatch, onOpenHistory }: PanelModalProps) {
   const eligible = accounts.filter((a) => a.runtime.loggedIn && a.allowApi !== false && !a.reservedManual)
   const [prompt, setPrompt] = useState('')
   const [images, setImages] = useState<string[]>([])
@@ -100,6 +110,8 @@ export function PanelModal({ accounts, tastes, onClose, onToast }: PanelModalPro
   const [judge, setJudge] = useState(true)
   const [judgeId, setJudgeId] = useState('')
   const [judgeAns, setJudgeAns] = useState<PanelAnswer | null>(null)
+  const [historyId, setHistoryId] = useState<string | null>(null)
+  const [winnerLabel, setWinnerLabel] = useState<string | null>(null)
   const [running, setRunning] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const promptRef = useRef<HTMLTextAreaElement>(null)
@@ -167,6 +179,8 @@ export function PanelModal({ accounts, tastes, onClose, onToast }: PanelModalPro
     const taste = tastes.find((t) => t.id === tasteId)
     setAnswers([])
     setJudgeAns(null)
+    setHistoryId(null)
+    setWinnerLabel(null)
     setError(null)
     setRunning(true)
     runningRef.current = true
@@ -176,11 +190,14 @@ export function PanelModal({ accounts, tastes, onClose, onToast }: PanelModalPro
         images: images.length > 0 ? images : undefined,
         accounts: selected,
         system: taste?.prompt,
+        tasteName: taste?.name,
         judge,
         judgeAccount: judge ? judgeId || undefined : undefined
       })
       setAnswers(res.answers)
       setJudgeAns(res.judge ?? null)
+      setHistoryId(res.historyId ?? null)
+      setWinnerLabel(null)
       const okCount = res.answers.filter((a) => a.ok).length
       const judgeNote = res.judge ? (res.judge.ok ? L(' · juri kasih nilai') : L(' · juri gagal')) : ''
       onToast(
@@ -218,11 +235,24 @@ export function PanelModal({ accounts, tastes, onClose, onToast }: PanelModalPro
     onToast(L('Semua jawaban panel dicopy'))
   }
 
+  const markWinner = async (label: string): Promise<void> => {
+    if (!historyId) return
+    const next = winnerLabel === label ? null : label
+    try {
+      await window.musemux.panelHistoryWinner(historyId, next)
+      setWinnerLabel(next)
+      onToast(next ? L('{label} ditandai pemenang', { label }) : L('Pemenang dibersihkan'))
+    } catch (err) {
+      onToast(cleanErr(err), 'err')
+    }
+  }
+
   const buildMarkdown = (): string => {
     const taste = tastes.find((t) => t.id === tasteId)
     const lines: string[] = ['# Panel MuseMux — Best-of-N', '']
     if (taste) lines.push(`**Taste:** ${taste.name}`, '')
     lines.push(`**Prompt:** ${prompt.trim() || L('(tanpa teks)')}`, '')
+    if (winnerLabel) lines.push(`**${L('Pemenang: {label}', { label: winnerLabel })}**`, '')
     if (images.length > 0) lines.push(L('**Gambar:** {n} lampiran', { n: images.length }), '')
     answers.forEach((a, i) => {
       lines.push(`## ${i + 1}. ${a.label}${a.ok ? L(' — {sec} dtk', { sec: (a.ms / 1000).toFixed(1) }) : L(' — gagal')}`, '')
@@ -261,9 +291,21 @@ export function PanelModal({ accounts, tastes, onClose, onToast }: PanelModalPro
               </p>
             </div>
           </div>
-          <button type="button" className="iconbtn" aria-label={L('Tutup')} onClick={handleClose}>
-            <Icon name="x" size={16} />
-          </button>
+          <div className="gmodal-head-actions">
+            {onOpenBatch && (
+              <button type="button" className="btn btn-ghost btn-sm" onClick={onOpenBatch} disabled={running} title={L('Batch scene')}>
+                <Icon name="stack" size={12} /> {L('Batch')}
+              </button>
+            )}
+            {onOpenHistory && (
+              <button type="button" className="btn btn-ghost btn-sm" onClick={onOpenHistory} disabled={running} title={L('Riwayat Panel')}>
+                <Icon name="history" size={12} /> {L('Riwayat')}
+              </button>
+            )}
+            <button type="button" className="iconbtn" aria-label={L('Tutup')} onClick={handleClose}>
+              <Icon name="x" size={16} />
+            </button>
+          </div>
         </header>
 
         <div className="pmodal-body">
@@ -421,11 +463,21 @@ export function PanelModal({ accounts, tastes, onClose, onToast }: PanelModalPro
                   {answers.map((a) => {
                     const hue = hueFor(a.accountId)
                     return (
-                      <article key={a.accountId} className={`pcard${a.ok ? '' : ' is-err'}`}>
+                      <article key={a.accountId} className={`pcard${a.ok ? '' : ' is-err'}${winnerLabel === a.label ? ' is-winner' : ''}`}>
                         <header className="pcard-head">
                           <MuseAvatar hue={hue} className="gturn-avatar" />
                           <strong className="gturn-name">{a.label}</strong>
                           <span className="gturn-ms">{a.ok ? L('{sec} dtk', { sec: (a.ms / 1000).toFixed(1) }) : L('gagal')}</span>
+                          {a.ok && historyId && (
+                            <button
+                              type="button"
+                              className={`btn btn-ghost btn-sm pcard-pick${winnerLabel === a.label ? ' is-on' : ''}`}
+                              onClick={() => void markWinner(a.label)}
+                              title={L('Tandai akun ini pemenang (masuk leaderboard)')}
+                            >
+                              <Icon name="check" size={11} /> {winnerLabel === a.label ? L('Pemenang') : L('Pilih pemenang')}
+                            </button>
+                          )}
                           {a.ok && (
                             <button type="button" className="btn btn-ghost btn-sm pcard-copy" onClick={() => void copyOne(a)} title={L('Salin jawaban akun ini')}>
                               <Icon name="copy" size={12} />

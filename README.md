@@ -38,6 +38,8 @@ MuseMux merges many **Muse** accounts into a single window: every account gets i
 - 🧠 **Not just chat** — **vision** (Muse sees images and critiques them; large images are compressed automatically), **Ruang Grup** (turn-based discussion between accounts, images allowed), **Panel Best-of-N** (1 prompt + images sent to 1–4 accounts at once, answer cards side by side, copy/Markdown export).
 - 🎨 **Taste presets** — named system prompts (e.g. *Strict Art Director*) for Panel, Ruang Grup, or bots (`taste: "name"` in the gateway & MCP).
 - ⚖️ **Panel Judge** — after every account has answered, 1 judge account (automatic / hand-picked) grades them all: scores, winner, reasoning, revision notes — included in copy and `.md` export.
+- 🗂️ **Batch scene** — pick many scene images or a whole folder (up to 40, 7MB each): one prompt + taste + optional Judge runs **sequentially per image**, with live answer cards, stop/cancel, and a single combined Markdown export. Open it from the quick switcher (`Ctrl+K`) or the Panel header.
+- 🕘 **Panel history & leaderboard** — every Panel/Batch run is archived in the vault (last 100, not in HTTP mode); reopen results, re-export `.md`, delete, **mark a winning answer**, and see which account wins most often on the leaderboard. Everything is fully bilingual (ID/EN).
 - 🤖 **OpenAI-compatible + MCP** — a sub-key per bot (`mh_…`) with its own **req/hour & req/day limits**, queue + failover + cooldown (account safety), SSE streaming, OpenAI-shaped errors.
 - 📊 **Quota & health** — manual or all-account quota checks, history + sparkline on the card, trend chart & prediction of when quota fills up, **scheduled automatic checks**, **Windows desktop notifications**, health dashboard + **gateway 24-hour chart & persistent 7/30-day daily history**.
 - 🧩 **Bot integration** — the **MuseMux** provider is already wired into **example-bot** (Panel → AI → MuseMux), plus `GET /v1/usage` so a bot can check its own remaining limits — guide: [`docs/EXAMPLE-BOT.md`](docs/EXAMPLE-BOT.md).
@@ -123,13 +125,13 @@ Local server on `127.0.0.1` (default port **8790**), auth `Authorization: Bearer
 
 Prerequisites: Node 20+ (tested on Node 24), Windows 10/11.
 
-**Installer** (easiest): grab `MuseMux-Setup-0.5.0.exe` from [**Releases**](https://github.com/kenxyzt/musemux/releases) / the *Build Installer* workflow artifact, or build it yourself:
+**Installer** (easiest): grab `MuseMux-Setup-0.6.0.exe` from [**Releases**](https://github.com/kenxyzt/musemux/releases) / the *Build Installer* workflow artifact, or build it yourself:
 
 ```bash
 git clone https://github.com/kenxyzt/musemux.git
 cd musemux
 npm install
-npm run dist        # → dist\MuseMux-Setup-0.5.0.exe (NSIS x64, unsigned)
+npm run dist        # → dist\MuseMux-Setup-0.6.0.exe (NSIS x64, unsigned)
 ```
 
 > The installer isn't code-signed yet: Windows SmartScreen will pop up on install → **More info → Run anyway**.
@@ -249,9 +251,9 @@ src/renderer/   React + TS: App.tsx, components/, assets/ (Muse avatar), styles.
 src/shared/     data types + API contracts
 mcp/            musemux-mcp.mjs (MCP stdio server → gateway)
 tests/          gateway, vaultfile, totp, mcp, groupchat, migrate (unit, node:test) + e2e.mjs (Playwright _electron)
-scripts/        make-icon.mjs
+scripts/        make-icon.mjs, release-public.mjs (clean public snapshot + release)
 build/          icon.ico, icon.png
-docs/           ROADMAP.md, COMPARISON.md, EXAMPLE-BOT.md, screenshots/
+docs/           ROADMAP.md, COMPARISON.md, EXAMPLE-BOT.md, RELEASING.md, releases/, screenshots/
 .github/        workflows/ci.yml, build-installer.yml
 ```
 
@@ -260,6 +262,7 @@ docs/           ROADMAP.md, COMPARISON.md, EXAMPLE-BOT.md, screenshots/
 - **[docs/ROADMAP.md](docs/ROADMAP.md)** — P0–P3 development order + what already works.
 - **[docs/COMPARISON.md](docs/COMPARISON.md)** — map of the other Muse Hub projects + feature comparison table.
 - **[docs/EXAMPLE-BOT.md](docs/EXAMPLE-BOT.md)** — wiring MuseMux into example-bot.
+- **[docs/RELEASING.md](docs/RELEASING.md)** — how private dev commits become clean public releases.
 - **[DESIGN.md](DESIGN.md)** — UI tokens & principles.
 
 ## Risk notes

@@ -26,6 +26,8 @@ export type IconName =
   | 'pin'
   | 'columns'
   | 'keyboard'
+  | 'stack'
+  | 'history'
 
 const PATHS: Record<IconName, ReactNode> = {
   'arrow-left': (
@@ -158,6 +160,20 @@ const PATHS: Record<IconName, ReactNode> = {
     <>
       <rect x="3" y="4" width="18" height="16" rx="2" />
       <line x1="12" y1="4" x2="12" y2="20" />
+    </>
+  ),
+  stack: (
+    <>
+      <polygon points="12 2 2 7 12 12 22 7 12 2" />
+      <polyline points="2 17 12 22 22 17" />
+      <polyline points="2 12 12 17 22 12" />
+    </>
+  ),
+  history: (
+    <>
+      <polyline points="1 4 1 10 7 10" />
+      <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10" />
+      <polyline points="12 7 12 12 15 14" />
     </>
   ),
   keyboard: (

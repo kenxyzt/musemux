@@ -338,7 +338,54 @@ export interface PanelResult {
   /** kalau judge diminta: penilaian/pemenang dari akun juri */
   judge?: PanelAnswer
   ms: number
+  /** id arsip Panel (diisi untuk run dari app; HTTP tidak) */
+  historyId?: string
 }
+
+/** Satu arsip hasil Panel / Batch yang tersimpan di vault. */
+export interface PanelHistoryEntry {
+  id: string
+  at: number
+  prompt: string
+  tasteName: string | null
+  accounts: string[]
+  answers: PanelAnswer[]
+  judge?: PanelAnswer
+  /** label akun yang ditandai pemenang manual */
+  winnerLabel?: string | null
+  imageCount?: number
+  source?: 'panel' | 'batch'
+  sceneName?: string | null
+}
+
+export interface BatchFileInfo {
+  name: string
+  path: string
+  size: number
+}
+
+export interface BatchStartInput {
+  files: string[]
+  prompt: string
+  tasteId?: string
+  accounts: string[]
+  judge?: boolean
+  judgeAccount?: string
+}
+
+export interface BatchSceneResult {
+  name: string
+  path: string
+  result?: PanelResult
+  error?: string
+}
+
+export type BatchEvent =
+  | { type: 'scene-start'; index: number; total: number; name: string }
+  | { type: 'answer'; index: number; answer: PanelAnswer }
+  | { type: 'judge'; index: number; judge: PanelAnswer }
+  | { type: 'scene-done'; index: number; scene: BatchSceneResult }
+  | { type: 'done'; scenes: BatchSceneResult[]; aborted: boolean }
 
 /** Preset "taste" — system prompt bernama (dipakai di Panel, Ruang Grup, gateway & MCP). */
 export interface TastePreset {
@@ -365,6 +412,8 @@ export interface PanelRunInput {
   judge?: boolean
   /** id/label akun juri; kosong = otomatis (akun peserta pertama yang jawab sukses) */
   judgeAccount?: string
+  /** nama taste yang dipakai (buat arsip riwayat) */
+  tasteName?: string
 }
 
 /** Event live selama Panel jalan (tiap akun selesai menjawab + hasil juri). */

@@ -54,6 +54,20 @@ const api: MuseMuxApi = {
   },
   tasteSave: (input) => ipcRenderer.invoke('taste:save', input),
   tasteDelete: (id) => ipcRenderer.invoke('taste:delete', id),
+  batchPickFiles: () => ipcRenderer.invoke('batch:pickFiles'),
+  batchPickFolder: () => ipcRenderer.invoke('batch:pickFolder'),
+  batchStart: (input) => ipcRenderer.invoke('batch:start', input),
+  batchCancel: () => ipcRenderer.invoke('batch:cancel'),
+  onBatch: (cb) => {
+    const listener = (_event: IpcRendererEvent, ev: Parameters<typeof cb>[0]): void => cb(ev)
+    ipcRenderer.on('batch', listener)
+    return () => {
+      ipcRenderer.removeListener('batch', listener)
+    }
+  },
+  panelHistoryList: () => ipcRenderer.invoke('panelHistory:list'),
+  panelHistoryWinner: (entryId, winnerLabel) => ipcRenderer.invoke('panelHistory:winner', entryId, winnerLabel),
+  panelHistoryDelete: (entryId) => ipcRenderer.invoke('panelHistory:delete', entryId),
   onPalette: (cb) => {
     const listener = (): void => cb()
     ipcRenderer.on('palette', listener)

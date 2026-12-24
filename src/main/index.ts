@@ -15,12 +15,16 @@ import {
   shell,
   type Input
 } from 'electron'
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs'
+import { basename, extname, join } from 'node:path'
 import type {
   AccountInput,
   AlertTestResult,
   AppState,
+  BatchEvent,
+  BatchFileInfo,
+  BatchSceneResult,
+  BatchStartInput,
   CopyField,
   CopyResult,
   GatewayKeyCreated,
@@ -32,6 +36,7 @@ import type {
   GroupChatStartInput,
   NavAction,
   PanelAnswer,
+  PanelHistoryEntry,
   PanelResult,
   PanelRunInput,
   ProxyTestResult,
@@ -111,6 +116,64 @@ const autoReloginAt = new Map<string, number>()
 const AUTO_RELOGIN_COOLDOWN_MS = 10 * 60 * 1000
 /** AbortController diskusi Ruang Grup yang lagi jalan (biar bisa di-Stop dari UI). */
 let groupAbort: AbortController | null = null
+/** AbortController batch scene yang lagi jalan. */
+let batchAbort: AbortController | null = null
+const BATCH_MAX_FILES = 40
+const BATCH_MAX_IMAGE_BYTES = 7 * 1024 * 1024
+const BATCH_IMAGE_EXT = new Set(['.png', '.jpg', '.jpeg', '.webp', '.gif', '.bmp'])
+
+function batchMimeOf(filePath: string): string {
+  switch (extname(filePath).toLowerCase()) {
+    case '.jpg':
+    case '.jpeg':
+      return 'image/jpeg'
+    case '.webp':
+      return 'image/webp'
+    case '.gif':
+      return 'image/gif'
+    case '.bmp':
+      return 'image/bmp'
+    default:
+      return 'image/png'
+  }
+}
+
+function batchFileInfo(filePath: string): BatchFileInfo {
+  let size = 0
+  try {
+    size = statSync(filePath).size
+  } catch {
+    /* noop */
+  }
+  return { name: basename(filePath), path: filePath, size }
+}
+
+async function batchPick(folder: boolean): Promise<{ files: BatchFileInfo[] }> {
+  const win = getWin()
+  const opts: Electron.OpenDialogOptions = folder
+    ? { title: 'Pilih folder scene', properties: ['openDirectory'] }
+    : {
+        title: 'Pilih gambar scene',
+        properties: ['openFile', 'multiSelections'],
+        filters: [{ name: 'Images', extensions: ['png', 'jpg', 'jpeg', 'webp', 'gif', 'bmp'] }]
+      }
+  const res = win ? await dialog.showOpenDialog(win, opts) : await dialog.showOpenDialog(opts)
+  if (res.canceled || res.filePaths.length === 0) return { files: [] }
+  let files: string[] = []
+  if (folder) {
+    try {
+      files = readdirSync(res.filePaths[0])
+        .filter((f) => BATCH_IMAGE_EXT.has(extname(f).toLowerCase()))
+        .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }))
+        .map((f) => join(res.filePaths[0], f))
+    } catch {
+      files = []
+    }
+  } else {
+    files = res.filePaths.filter((f) => BATCH_IMAGE_EXT.has(extname(f).toLowerCase()))
+  }
+  return { files: files.slice(0, BATCH_MAX_FILES).map(batchFileInfo) }
+}
 let autoQuotaTimer: NodeJS.Timeout | null = null
 const notifLast = new Map<string, number>()
 
@@ -669,7 +732,7 @@ function registerIpc(): void {
     const messages: ChatMessage[] = []
     if (system) messages.push({ role: 'system', content: system })
     messages.push(images.length > 0 ? { role: 'user', content: prompt, images } : { role: 'user', content: prompt })
-    return await gateway.panelChat({
+    const result = await gateway.panelChat({
       messages,
       accounts,
       judge: input?.judge === true,
@@ -677,6 +740,120 @@ function registerIpc(): void {
       onAnswer: (answer: PanelAnswer) => getWin()?.webContents.send('panel', { type: 'answer', answer }),
       onJudge: (answer: PanelAnswer) => getWin()?.webContents.send('panel', { type: 'judge', answer })
     })
+    const entry = vault.addPanelHistory({
+      prompt: prompt || '(gambar aja)',
+      tasteName: typeof input?.tasteName === 'string' && input.tasteName.trim() ? input.tasteName.trim() : null,
+      accounts: result.answers.map((a) => a.label),
+      answers: result.answers,
+      judge: result.judge,
+      winnerLabel: null,
+      imageCount: images.length,
+      source: 'panel',
+      sceneName: null
+    })
+    pushState()
+    return { ...result, historyId: entry.id }
+  })
+
+  // Riwayat Panel & pemenang manual (buat leaderboard akun).
+  ipcMain.handle('panelHistory:list', async (): Promise<PanelHistoryEntry[]> => vault.listPanelHistory())
+
+  ipcMain.handle('panelHistory:winner', async (_e, entryId: string, winnerLabel: string | null): Promise<PanelHistoryEntry[]> => {
+    vault.setPanelWinner(String(entryId ?? ''), winnerLabel === null ? null : String(winnerLabel))
+    pushState()
+    return vault.listPanelHistory()
+  })
+
+  ipcMain.handle('panelHistory:delete', async (_e, entryId: string): Promise<PanelHistoryEntry[]> => {
+    vault.deletePanelHistory(String(entryId ?? ''))
+    pushState()
+    return vault.listPanelHistory()
+  })
+
+  // Batch scene: banyak gambar dikritik berurutan (Panel + Juri per gambar), hasil bisa diexport.
+  ipcMain.handle('batch:pickFiles', async (): Promise<{ files: BatchFileInfo[] }> => batchPick(false))
+  ipcMain.handle('batch:pickFolder', async (): Promise<{ files: BatchFileInfo[] }> => batchPick(true))
+
+  ipcMain.handle('batch:cancel', async (): Promise<{ ok: boolean }> => {
+    if (batchAbort) batchAbort.abort()
+    return { ok: true }
+  })
+
+  ipcMain.handle('batch:start', async (_e, input: BatchStartInput): Promise<{ scenes: BatchSceneResult[]; aborted: boolean }> => {
+    if (batchAbort) throw new Error('Masih ada batch yang jalan — tunggu selesai atau klik Stop dulu.')
+    const prompt = String(input?.prompt ?? '').trim()
+    if (!prompt) throw new Error('Prompt batch wajib diisi')
+    const accounts = Array.isArray(input?.accounts) ? input.accounts.filter((x): x is string => typeof x === 'string') : []
+    if (accounts.length === 0) throw new Error('Pilih minimal 1 akun')
+    const rawFiles = Array.isArray(input?.files) ? input.files.filter((x): x is string => typeof x === 'string' && x.trim() !== '') : []
+    const files = [...new Set(rawFiles)].slice(0, BATCH_MAX_FILES)
+    if (files.length === 0) throw new Error('Pilih minimal 1 gambar buat batch')
+    const taste = typeof input?.tasteId === 'string' && input.tasteId ? vault.listTastes().find((t) => t.id === input.tasteId) : null
+    const system = taste ? taste.prompt : ''
+    const tasteName = taste ? taste.name : null
+    const judge = input?.judge === true
+    const judgeAccount = typeof input?.judgeAccount === 'string' && input.judgeAccount.trim() ? input.judgeAccount.trim() : undefined
+    const emit = (ev: BatchEvent): void => {
+      getWin()?.webContents.send('batch', ev)
+    }
+    const ctrl = new AbortController()
+    batchAbort = ctrl
+    const scenes: BatchSceneResult[] = []
+    let aborted = false
+    try {
+      for (let i = 0; i < files.length; i++) {
+        const filePath = files[i]
+        const name = basename(filePath)
+        if (ctrl.signal.aborted) {
+          aborted = true
+          break
+        }
+        emit({ type: 'scene-start', index: i, total: files.length, name })
+        try {
+          const buf = readFileSync(filePath)
+          if (buf.length === 0) throw new Error('File kosong / nggak kebaca')
+          if (buf.length > BATCH_MAX_IMAGE_BYTES) throw new Error('Gambar kegedean (maks 7MB buat batch).')
+          const dataUrl = `data:${batchMimeOf(filePath)};base64,${buf.toString('base64')}`
+          const messages: ChatMessage[] = []
+          if (system) messages.push({ role: 'system', content: system })
+          messages.push({ role: 'user', content: prompt, images: [dataUrl] })
+          const result = await gateway.panelChat({
+            messages,
+            accounts,
+            judge,
+            judgeAccount,
+            signal: ctrl.signal,
+            onAnswer: (answer: PanelAnswer) => emit({ type: 'answer', index: i, answer }),
+            onJudge: (answer: PanelAnswer) => emit({ type: 'judge', index: i, judge: answer })
+          })
+          const entry = vault.addPanelHistory({
+            prompt,
+            tasteName,
+            accounts: result.answers.map((a) => a.label),
+            answers: result.answers,
+            judge: result.judge,
+            winnerLabel: null,
+            imageCount: 1,
+            source: 'batch',
+            sceneName: name
+          })
+          const scene: BatchSceneResult = { name, path: filePath, result: { ...result, historyId: entry.id } }
+          scenes.push(scene)
+          emit({ type: 'scene-done', index: i, scene })
+        } catch (err) {
+          const msg = err instanceof Error ? err.message : String(err)
+          const scene: BatchSceneResult = { name, path: filePath, error: ctrl.signal.aborted ? 'Dibatalkan' : msg }
+          scenes.push(scene)
+          emit({ type: 'scene-done', index: i, scene })
+        }
+      }
+    } finally {
+      if (batchAbort === ctrl) batchAbort = null
+    }
+    if (ctrl.signal.aborted) aborted = true
+    emit({ type: 'done', scenes, aborted })
+    pushState()
+    return { scenes, aborted }
   })
 
   // Health dashboard: perkiraan umur sesi dari cookie hatch_sess tiap partisi akun.

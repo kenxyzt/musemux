@@ -2,6 +2,10 @@ import type {
   AccountInput,
   AlertTestResult,
   AppState,
+  BatchEvent,
+  BatchFileInfo,
+  BatchSceneResult,
+  BatchStartInput,
   CopyField,
   CopyResult,
   GatewayKeyCreated,
@@ -13,6 +17,7 @@ import type {
   GroupChatStartInput,
   NavAction,
   PanelEvent,
+  PanelHistoryEntry,
   PanelResult,
   PanelRunInput,
   ProxyTestResult,
@@ -58,6 +63,18 @@ export interface MuseMuxApi {
   onGroup(cb: (ev: GroupChatEvent) => void): () => void
   panelRun(input: PanelRunInput): Promise<PanelResult>
   onPanel(cb: (ev: PanelEvent) => void): () => void
+
+  /** Batch scene: banyak gambar dikritik berurutan (Panel + Juri per gambar). */
+  batchPickFiles(): Promise<{ files: BatchFileInfo[] }>
+  batchPickFolder(): Promise<{ files: BatchFileInfo[] }>
+  batchStart(input: BatchStartInput): Promise<{ scenes: BatchSceneResult[]; aborted: boolean }>
+  batchCancel(): Promise<{ ok: boolean }>
+  onBatch(cb: (ev: BatchEvent) => void): () => void
+
+  /** Arsip Panel & pemenang manual (leaderboard dihitung dari sini). */
+  panelHistoryList(): Promise<PanelHistoryEntry[]>
+  panelHistoryWinner(entryId: string, winnerLabel: string | null): Promise<PanelHistoryEntry[]>
+  panelHistoryDelete(entryId: string): Promise<PanelHistoryEntry[]>
 
   /** preset taste (system prompt bernama) */
   tasteSave(input: TasteInput): Promise<PublicSettings>

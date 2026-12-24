@@ -14,6 +14,10 @@ const L = makeT({
   'Diskusi bergiliran antar akun Muse': 'Turn-based discussion between Muse accounts',
   'Buka Panel (Best-of-N)': 'Open Panel (Best-of-N)',
   '1 prompt + gambar → beberapa akun, bandingin jawaban': '1 prompt + image → several accounts, compare answers',
+  'Buka Batch scene': 'Open Batch scenes',
+  'Banyak gambar dikritik berurutan (Panel + Juri per gambar)': 'Many images critiqued in sequence (Panel + Judge per image)',
+  'Riwayat Panel & leaderboard': 'Panel history & leaderboard',
+  'Arsip hasil Panel/Batch, pilih pemenang, leaderboard akun': 'Panel/Batch archive, pick winners, account leaderboard',
   'Buka Pengaturan': 'Open Settings',
   'Proxy, gateway, kunci API, backup': 'Proxy, gateway, API keys, backup',
   'Cari akun… atau aksi (tambah, ruang grup, pengaturan)': 'Search accounts… or actions (add, group chat, settings)',
@@ -33,16 +37,18 @@ interface QuickSwitcherProps {
   onAdd(): void
   onOpenGroup(): void
   onOpenPanel(): void
+  onOpenBatch(): void
+  onOpenHistory(): void
   onOpenSettings(): void
   onClose(): void
 }
 
 type Item =
   | { key: string; kind: 'account'; label: string; sub: string; hint: string; hue: number; logged: boolean; run(): void }
-  | { key: string; kind: 'command'; label: string; sub: string; icon: 'plus' | 'chat' | 'columns' | 'sliders'; run(): void }
+  | { key: string; kind: 'command'; label: string; sub: string; icon: 'plus' | 'chat' | 'columns' | 'sliders' | 'stack' | 'history'; run(): void }
 
 /** Quick switcher (Ctrl+K) — cari akun & aksi cepet. Panah atas/bawah, Enter, Esc. */
-export function QuickSwitcher({ accounts, activeId, onPickAccount, onAdd, onOpenGroup, onOpenPanel, onOpenSettings, onClose }: QuickSwitcherProps) {
+export function QuickSwitcher({ accounts, activeId, onPickAccount, onAdd, onOpenGroup, onOpenPanel, onOpenBatch, onOpenHistory, onOpenSettings, onClose }: QuickSwitcherProps) {
   const [query, setQuery] = useState('')
   const [idx, setIdx] = useState(0)
   const inputRef = useRef<HTMLInputElement>(null)
@@ -74,13 +80,15 @@ export function QuickSwitcher({ accounts, activeId, onPickAccount, onAdd, onOpen
         { key: 'cmd:add', label: L('Tambah akun baru'), sub: L('Bikin akun Muse baru di vault'), icon: 'plus' as const, run: onAdd },
         { key: 'cmd:group', label: L('Buka Ruang Grup'), sub: L('Diskusi bergiliran antar akun Muse'), icon: 'chat' as const, run: onOpenGroup },
         { key: 'cmd:panel', label: L('Buka Panel (Best-of-N)'), sub: L('1 prompt + gambar → beberapa akun, bandingin jawaban'), icon: 'columns' as const, run: onOpenPanel },
+        { key: 'cmd:batch', label: L('Buka Batch scene'), sub: L('Banyak gambar dikritik berurutan (Panel + Juri per gambar)'), icon: 'stack' as const, run: onOpenBatch },
+        { key: 'cmd:history', label: L('Riwayat Panel & leaderboard'), sub: L('Arsip hasil Panel/Batch, pilih pemenang, leaderboard akun'), icon: 'history' as const, run: onOpenHistory },
         { key: 'cmd:settings', label: L('Buka Pengaturan'), sub: L('Proxy, gateway, kunci API, backup'), icon: 'sliders' as const, run: onOpenSettings }
       ] as const
     )
       .filter((c) => !q || `${c.label} ${c.sub}`.toLowerCase().includes(q))
       .map((c) => ({ key: c.key, kind: 'command' as const, label: c.label, sub: c.sub, icon: c.icon, run: c.run }))
     return [...accs, ...cmds]
-  }, [accounts, activeId, query, onPickAccount, onAdd, onOpenGroup, onOpenPanel, onOpenSettings])
+  }, [accounts, activeId, query, onPickAccount, onAdd, onOpenGroup, onOpenPanel, onOpenBatch, onOpenHistory, onOpenSettings])
 
   const active = Math.min(idx, Math.max(0, items.length - 1))
 
