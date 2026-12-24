@@ -1,4 +1,4 @@
-import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron'
+import { contextBridge, ipcRenderer, webUtils, type IpcRendererEvent } from 'electron'
 import type { MuseMuxApi } from '../shared/api'
 import type { AppState, GroupChatEvent } from '../shared/types'
 import { translateMainError } from '../shared/errorL10n'
@@ -59,6 +59,14 @@ const api: MuseMuxApi = {
   selectAccount: (id) => invoke('view:select', id),
   setBounds: (bounds) => invoke('view:bounds', bounds),
   setSplit: (id) => invoke('view:split', id),
+  setSplitRatio: (ratio) => invoke('view:splitRatio', ratio),
+  batchPathForFile: (file) => {
+    try {
+      return webUtils.getPathForFile(file) || ''
+    } catch {
+      return ''
+    }
+  },
   setOverlay: (overlay) => invoke('view:overlay', overlay),
   nav: (action) => invoke('view:nav', action),
   goTo: (url) => invoke('view:goto', url),

@@ -256,6 +256,8 @@ export interface AppState {
   activeId: string | null
   /** akun kedua yang ditampilin di split view (kanan), null = off */
   splitId: string | null
+  /** rasio lebar kiri split view (0.25–0.75) */
+  splitRatio: number
   overlay: boolean
   quotaBusy: string[]
   quotaAllRunning: boolean

@@ -2,6 +2,13 @@
 
 All notable changes to MuseMux. Format loosely follows [Keep a Changelog](https://keepachangelog.com/); versions follow the installer releases on [GitHub Releases](https://github.com/kenxyzt/musemux/releases).
 
+## [0.11.0] — 2026-12-24
+### Added
+- **Settings category sidebar + live search**: sticky left nav generated from sections, search filters sections by content; wider modal (1000px) with scrollable content pane. Fixes the endless single-column scroll.
+- **Split view+**: drag the amber divider to resize (ratio 0.25–0.75, persisted at runtime via `view:splitRatio`), swap left/right accounts button in TopBar, 6px gap, divider hidden when split off.
+- **Batch drag & drop**: drop image files onto the Batch modal (`webUtils.getPathForFile` via preload `batchPathForFile`), capped at 40, visual drop target.
+- **First-run onboarding card**: when no accounts exist (and not dismissed via `localStorage`), welcome card with language/theme/accent quick picks, 3-step intro, Add-first-account / Later buttons.
+
 ## [0.10.1] — 2026-12-24
 ### Changed
 - **Windows-only for now**: removed the experimental macOS/Linux electron-builder targets, their npm scripts, and `.github/workflows/build-other-os.yml` (kept out of the public repo until they can actually be tested). `build/icon-512.png` dropped.

@@ -141,3 +141,11 @@ Order = impact ÷ risk. Items that need a real logged-in Muse account are marked
 - [x] **Hid cross-platform untuk sekarang** — target mac/linux, script `dist:linux|dist:mac`, `.github/workflows/build-other-os.yml`, dan `build/icon-512.png` dihapus dari repo publik; Windows tetap satu-satunya target terverifikasi. Roadmap cross-platform balik jadi backlog (butuh hardware/CI non-Windows dulu).
 - [x] **Polish kecil** — judul modal Settings jadi *Tampilan, proxy & gateway* (ID) / *Appearance, proxy & gateway* (EN); footer versi `MuseMux v<version> · Windows`.
 - [x] **Code-signing plumbing** — `docs/SIGNING.md` (butuh cert OV/EV/Azure Trusted Signing; `CSC_LINK` + `CSC_KEY_PASSWORD`), workflow Build Installer membaca secrets itu kalau ada. Tanpa cert, build tetap unsigned. Belum ada cert di mesin ini → belum bisa signing beneran.
+
+
+## v0.11.0 — Settings nav/search, split resize+swap, batch drag-drop, onboarding
+- [x] **Settings 2.0** — left category nav (auto from section headings, 11 sections) + live search filter; `.settings-body` grid (210px nav + scrollable `.settings-content`), EN/ID.
+- [x] **Split view+** — `ViewManager.splitRatio` (0.25–0.75) + `setSplitRatio`, 6px gap, IPC `view:splitRatio`, `AppState.splitRatio`; App renders draggable `.split-divider` positioned at ratio; TopBar swap button (`swapSplit`).
+- [x] **Batch drag & drop** — preload `batchPathForFile` via `webUtils.getPathForFile`; BatchModal drag handlers, `.is-drop` indicator, 40-file cap, extension filter.
+- [x] **Onboarding** — `Onboarding.tsx` card in stage when `accounts.length===0 && !localStorage['musemux:onboarded']`; quick language/theme/accent controls; Add first account / Later; dismiss stored.
+- Verified: onboarding renders in fresh vault, nav shows 11 sections, split ratio set/get + divider left calc, tests 39 + e2e.

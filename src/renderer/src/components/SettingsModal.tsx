@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type { GatewayPublic, PublicAccount, PublicSettings, TailscaleStatus, UpdaterStatus } from '../../../shared/types'
 import { timeAgo } from '../lib'
 import { makeT } from '../i18n'
@@ -6,6 +6,8 @@ import { Icon } from './icons'
 
 // Kamus EN untuk SettingsModal — kunci = frase ID sumber, nilai = terjemahan Inggris.
 const EN: Record<string, string> = {
+  'Cari pengaturan…': 'Search settings…',
+  'Kategori pengaturan': 'Settings categories',
   'Tema & aksen': 'Theme & accent',
   'Tema terang atau gelap + warna aksen.': 'Light or dark theme + accent color.',
   Tema: 'Theme',
@@ -289,6 +291,28 @@ export function SettingsModal({ settings, gateway, accountCount, accounts, onClo
   const [tsBusy, setTsBusy] = useState(false)
   const [upd, setUpd] = useState<UpdaterStatus | null>(null)
   const [updBusy, setUpdBusy] = useState(false)
+  const bodyRef = useRef<HTMLDivElement>(null)
+  const [navQ, setNavQ] = useState('')
+  const [secs, setSecs] = useState<Array<{ id: string; title: string }>>([])
+
+  useEffect(() => {
+    const root = bodyRef.current
+    if (!root) return
+    const els = Array.from(root.querySelectorAll<HTMLElement>('.settings-content > section'))
+    els.forEach((el, i) => {
+      el.id = `set-sec-${i}`
+    })
+    setSecs(els.map((el, i) => ({ id: `set-sec-${i}`, title: (el.querySelector('h3')?.textContent || `Section ${i + 1}`).trim() })))
+  }, [settings.language, upd?.state, tsStatus?.installed])
+
+  useEffect(() => {
+    const root = bodyRef.current
+    if (!root) return
+    const q = navQ.trim().toLowerCase()
+    root.querySelectorAll<HTMLElement>('.settings-content > section').forEach((el) => {
+      el.style.display = !q || (el.textContent || '').toLowerCase().includes(q) ? '' : 'none'
+    })
+  }, [navQ, secs])
 
   useEffect(() => {
     let alive = true
@@ -811,7 +835,34 @@ export function SettingsModal({ settings, gateway, accountCount, accounts, onClo
           </button>
         </header>
 
-        <div className="modal-body">
+        <div className="modal-body settings-body" ref={bodyRef}>
+          <aside className="settings-nav">
+            <div className="settings-nav-search">
+              <Icon name="search" size={13} />
+              <input
+                value={navQ}
+                onChange={(e) => setNavQ(e.target.value)}
+                placeholder={L('Cari pengaturan…')}
+                aria-label={L('Cari pengaturan…')}
+              />
+            </div>
+            <nav aria-label={L('Kategori pengaturan')}>
+              {secs.map((sec) => (
+                <button
+                  key={sec.id}
+                  type="button"
+                  className="settings-nav-item"
+                  onClick={() => {
+                    setNavQ('')
+                    window.setTimeout(() => document.getElementById(sec.id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60)
+                  }}
+                >
+                  {sec.title}
+                </button>
+              ))}
+            </nav>
+          </aside>
+          <div className="settings-content">
           <section className="settings-section">
             <h3>{L('Bahasa / Language')}</h3>
             <div className="settings-row">
@@ -1546,6 +1597,7 @@ export function SettingsModal({ settings, gateway, accountCount, accounts, onClo
           <p className="settings-note" style={{ textAlign: 'center', marginTop: 14, opacity: 0.8 }}>
             MuseMux v{settings.appVersion} · Windows
           </p>
+          </div>
         </div>
       </div>
     </div>

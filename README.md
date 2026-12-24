@@ -42,9 +42,11 @@ MuseMux merges many **Muse** accounts into a single window: every account gets i
 - 🧠 **Not just chat** — **vision** (Muse sees images and critiques them; large images are compressed automatically), **Ruang Grup** (turn-based discussion between accounts, images allowed), **Panel Best-of-N** (1 prompt + images sent to 1–4 accounts at once, answer cards side by side, copy/Markdown export).
 - 🎨 **Taste presets** — named system prompts (e.g. *Strict Art Director*) for Panel, Ruang Grup, or bots (`taste: "name"` in the gateway & MCP).
 - ⚖️ **Panel Judge** — after every account has answered, 1 judge account (automatic / hand-picked) grades them all: scores, winner, reasoning, revision notes — included in copy and `.md` export.
-- 🗂️ **Batch scene** — pick many scene images or a whole folder (up to 40, 7MB each): one prompt + taste + optional Judge runs **sequentially per image**, with live answer cards, stop/cancel, and a single combined Markdown export. Open it from the quick switcher (`Ctrl+K`) or the Panel header.
+- 🗂️ **Batch scene** — pick or **drag & drop** many scene images, or a whole folder (up to 40, 7MB each): one prompt + taste + optional Judge runs **sequentially per image**, with live answer cards, stop/cancel, and a single combined Markdown export. Open it from the quick switcher (`Ctrl+K`) or the Panel header.
 - 🕘 **Panel history & leaderboard** — every Panel/Batch run is archived in the vault (last 100, not in HTTP mode); reopen results, re-export `.md`, delete, **mark a winning answer** (auto-detected from the Judge verdict when possible), and see which account wins most often on the leaderboard. Search, favorites ★ and per-entry notes included. Everything is fully bilingual (ID/EN).
-- 🖥️ **Split view** — pick any other account from the TopBar dropdown to see **2 accounts side by side** (left = active, right = split); navigations/clicks stay independent. Choose *Split: off* to return to full width.
+- 🖥️ **Split view** — pick any other account from the TopBar dropdown to see **2 accounts side by side** (left = active, right = split); **drag the amber divider to resize** (25–75%), **swap left/right** with one click, or choose *Split: off*. Navigations/clicks stay independent.
+- 🧭 **Organized Settings** — Settings now has a sticky **category sidebar + search** (Language, Theme & accent, Default proxy, API Gateway, Auto-update, Tailscale, Data, Health, Taste presets, Automation, Risk) instead of one long scroll. Search filters sections live.
+- 👋 **First-run onboarding** — when the vault has no accounts yet, a welcome card lets you pick language / theme / accent, shows the 3-step flow, and jumps straight into **Add your first account** (or *Later*).
 - 🎨 **Light/dark theme + accent colors** — Settings → *Theme & accent*: Dark (default) or Light, and 5 accents (Amber, Blue, Violet, Green, Pink) applied instantly across the whole UI and persisted in the vault.
 - 🔄 **Auto-update** — the installed app checks GitHub Releases for a newer version (6 s after launch, or via **Settings → Auto-update → Check for updates**), downloads it on demand with a progress bar, then **Install & restart**. Metadata (`latest.yml` + `.blockmap`) is uploaded with every release automatically. Auto-update only runs in the installed build (dev mode reports dev-only). The installer is still unsigned, so the initial SmartScreen prompt remains.
 - 🛰️ **Tailscale wizard** — Settings → *Tailscale (bot access from outside)* checks your tailnet status, shows IP/DNS, one-click `tailscale serve --bg` for the gateway port, and copies the `https://…ts.net/v1` URL for remote bots. The gateway itself still binds to `127.0.0.1`.
@@ -133,13 +135,13 @@ Local server on `127.0.0.1` (default port **8790**), auth `Authorization: Bearer
 
 Prerequisites: Node 20+ (tested on Node 24), Windows 10/11.
 
-**Installer** (easiest): grab `MuseMux-Setup-0.10.1.exe` from [**Releases**](https://github.com/kenxyzt/musemux/releases) / the *Build Installer* workflow artifact, or build it yourself:
+**Installer** (easiest): grab `MuseMux-Setup-0.11.0.exe` from [**Releases**](https://github.com/kenxyzt/musemux/releases) / the *Build Installer* workflow artifact, or build it yourself:
 
 ```bash
 git clone https://github.com/kenxyzt/musemux.git
 cd musemux
 npm install
-npm run dist        # → dist\MuseMux-Setup-0.10.1.exe (NSIS x64, unsigned)
+npm run dist        # → dist\MuseMux-Setup-0.11.0.exe (NSIS x64, unsigned)
 ```
 
 > The installer isn't code-signed yet: Windows SmartScreen will pop up on install → **More info → Run anyway**.

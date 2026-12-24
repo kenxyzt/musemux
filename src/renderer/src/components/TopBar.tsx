@@ -24,7 +24,8 @@ const L = makeT({
   'Buka muse.ai/subscriptions di tab ini': 'Open muse.ai/subscriptions in this tab',
   'Split view': 'Split view',
   'Split: off': 'Split: off',
-  'Tampilkan 2 akun berdampingan': 'Show 2 accounts side by side'
+  'Tampilkan 2 akun berdampingan': 'Show 2 accounts side by side',
+  'Tukar kiri/kanan': 'Swap left/right'
 })
 
 export interface TopBarProps {
@@ -32,6 +33,7 @@ export interface TopBarProps {
   accounts: PublicAccount[]
   splitId: string | null
   onSplit(id: string | null): void
+  onSwapSplit(): void
   totp: { code: string; remaining: number } | null
   busy: boolean
   onNav(action: NavAction): void
@@ -40,7 +42,7 @@ export interface TopBarProps {
   onOpenQuotaPage(): void
 }
 
-export function TopBar({ account, accounts, splitId, onSplit, totp, busy, onNav, onCopy, onCheckQuota, onOpenQuotaPage }: TopBarProps) {
+export function TopBar({ account, accounts, splitId, onSplit, onSwapSplit, totp, busy, onNav, onCopy, onCheckQuota, onOpenQuotaPage }: TopBarProps) {
   const rt = account?.runtime
   const pct = account?.quota?.weeklyUsedPct ?? null
 
@@ -159,6 +161,11 @@ export function TopBar({ account, accounts, splitId, onSplit, totp, busy, onNav,
               </option>
             ))}
         </select>
+        {splitId && (
+          <button type="button" className="iconbtn split-swap" onClick={onSwapSplit} title={L('Tukar kiri/kanan')} aria-label={L('Tukar kiri/kanan')}>
+            <Icon name="refresh-cw" size={13} />
+          </button>
+        )}
       </label>
 
       {rt?.loading && <div className="loadbar" aria-hidden="true" />}

@@ -53,6 +53,7 @@ export class ViewManager {
   private recoverTries = new Map<string, number>()
   private activeId: string | null = null
   private splitId: string | null = null
+  private splitRatio = 0.5
   private overlay = false
   private bounds: Rectangle = { x: 0, y: 0, width: 0, height: 0 }
 
@@ -72,11 +73,22 @@ export class ViewManager {
     return this.splitId
   }
 
+  getSplitRatio(): number {
+    return this.splitRatio
+  }
+
+  setSplitRatio(ratio: number): void {
+    const r = Number(ratio)
+    if (!Number.isFinite(r)) return
+    this.splitRatio = Math.min(0.75, Math.max(0.25, Math.round(r * 1000) / 1000))
+    this.applyBounds()
+  }
+
   private rectFor(slot: 'left' | 'right', hasSplit: boolean): Rectangle {
     const b = this.bounds
     if (!hasSplit) return b
-    const gap = 2
-    const w = Math.max(0, Math.floor((b.width - gap) / 2))
+    const gap = 6
+    const w = Math.max(0, Math.floor((b.width - gap) * this.splitRatio))
     if (slot === 'left') return { x: b.x, y: b.y, width: w, height: b.height }
     return { x: b.x + w + gap, y: b.y, width: Math.max(0, b.width - w - gap), height: b.height }
   }

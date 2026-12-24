@@ -4,6 +4,7 @@ import { AccountModal } from './components/AccountModal'
 import { BatchModal } from './components/BatchModal'
 import { EmptyState } from './components/EmptyState'
 import { GroupChatModal } from './components/GroupChatModal'
+import { Onboarding } from './components/Onboarding'
 import { HistoryModal } from './components/HistoryModal'
 import { LogoMark } from './components/Logo'
 import { PanelModal } from './components/PanelModal'
@@ -66,6 +67,29 @@ export function App() {
   const [paletteOpen, setPaletteOpen] = useState(false)
   const [toasts, setToasts] = useState<ToastItem[]>([])
   const [totp, setTotp] = useState<{ code: string; remaining: number } | null>(null)
+  const [onboardDone, setOnboardDone] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('musemux:onboarded') === '1'
+    } catch {
+      return false
+    }
+  })
+  const lastRatioRef = useRef(0.5)
+  const dismissOnboarding = (): void => {
+    try {
+      localStorage.setItem('musemux:onboarded', '1')
+    } catch {
+      /* noop */
+    }
+    setOnboardDone(true)
+  }
+  const swapSplit = async (): Promise<void> => {
+    if (!state || !state.activeId || !state.splitId) return
+    const prev = state.activeId
+    const other = state.splitId
+    await window.musemux.selectAccount(other)
+    await window.musemux.setSplit(prev)
+  }
 
   // Title bar / taskbar: nama akun aktif + brand.
   const activeTitle = state?.accounts.find((a) => a.id === state.activeId)?.label
@@ -332,6 +356,7 @@ export function App() {
             accounts={accounts}
             splitId={state.splitId ?? null}
             onSplit={(id) => void window.musemux.setSplit(id)}
+            onSwapSplit={() => void swapSplit()}
             totp={totp}
             busy={active ? state.quotaBusy.includes(active.id) : false}
             onNav={onNav}
@@ -346,7 +371,40 @@ export function App() {
             }}
           />
           <div className="stage" ref={stageRef}>
-            {!active && (
+            {active && state.splitId && (
+              <div
+                className="split-divider"
+                role="separator"
+                aria-orientation="vertical"
+                title="Drag buat atur lebar split"
+                style={{ left: `calc(${(state.splitRatio ?? 0.5) * 100}% - 3px)` }}
+                onPointerDown={(e) => {
+                  e.currentTarget.setPointerCapture(e.pointerId)
+                }}
+                onPointerMove={(e) => {
+                  if (e.buttons !== 1) return
+                  const r = stageRef.current?.getBoundingClientRect()
+                  if (!r || r.width <= 0) return
+                  const ratio = Math.min(0.75, Math.max(0.25, (e.clientX - r.left) / r.width))
+                  if (Math.abs(ratio - lastRatioRef.current) < 0.008) return
+                  lastRatioRef.current = ratio
+                  void window.musemux.setSplitRatio(ratio)
+                }}
+              >
+                <span />
+              </div>
+            )}
+            {!active && state.accounts.length === 0 && !onboardDone && (
+              <Onboarding
+                settings={state.settings}
+                onAdd={() => {
+                  dismissOnboarding()
+                  setModal({ mode: 'add' })
+                }}
+                onClose={dismissOnboarding}
+              />
+            )}
+            {!active && !(state.accounts.length === 0 && !onboardDone) && (
               <EmptyState
                 hasAccounts={accounts.length > 0}
                 onAdd={() => setModal({ mode: 'add' })}

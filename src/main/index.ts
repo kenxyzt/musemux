@@ -270,6 +270,7 @@ function snapshot(): AppState {
     settings: publicSettings(),
     activeId: views.getActiveId(),
     splitId: views.getSplitId(),
+    splitRatio: views.getSplitRatio(),
     overlay: views.isOverlay(),
     quotaBusy: [...quotaBusy],
     quotaAllRunning,
@@ -726,6 +727,12 @@ function registerIpc(): void {
     await views.setSplit(next)
     pushState(true)
     return views.getSplitId()
+  })
+
+  ipcMain.handle('view:splitRatio', async (_e, ratio: number): Promise<number> => {
+    views.setSplitRatio(ratio)
+    pushState()
+    return views.getSplitRatio()
   })
 
   ipcMain.handle('view:overlay', (_e, overlay: boolean): void => {

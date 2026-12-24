@@ -52,6 +52,9 @@ export interface MuseMuxApi {
   selectAccount(id: string | null): Promise<void>
   setBounds(bounds: ViewBounds): Promise<void>
   setSplit(id: string | null): Promise<string | null>
+  setSplitRatio(ratio: number): Promise<number>
+  /** Path absolut file hasil drag-drop (Electron webUtils), '' kalau bukan file lokal. */
+  batchPathForFile(file: File): string
   setOverlay(overlay: boolean): Promise<void>
   nav(action: NavAction): Promise<void>
   goTo(url: string): Promise<void>

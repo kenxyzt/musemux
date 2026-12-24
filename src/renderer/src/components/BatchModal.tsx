@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type DragEvent } from 'react'
 import type { BatchFileInfo, BatchSceneResult, PanelAnswer, PublicAccount, TastePreset } from '../../../shared/types'
 import { makeT } from '../i18n'
 import { downloadTextFile, fileStamp, hueFor } from '../lib'
@@ -15,6 +15,7 @@ const L = makeT({
   'Pilih folder…': 'Pick folder…',
   Kosongkan: 'Clear',
   'Belum ada gambar. Pilih beberapa file atau satu folder (maks 40 gambar, 7MB per file).': 'No images yet. Pick several files or one folder (max 40 images, 7MB each).',
+  'Atau tarik & lepas gambar ke sini.': 'Or drag & drop images here.',
   'Hapus {name}': 'Remove {name}',
   'Taste preset (opsional)': 'Taste preset (optional)',
   '— tanpa taste —': '— no taste —',
@@ -96,6 +97,7 @@ export function BatchModal({
   const [live, setLive] = useState<{ index: number; total: number; name: string; answers: PanelAnswer[] } | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [aborted, setAborted] = useState(false)
+  const [dragOver, setDragOver] = useState(false)
   const runningRef = useRef(false)
   const resultsRef = useRef<HTMLDivElement>(null)
 
@@ -154,6 +156,29 @@ export function BatchModal({
     } catch (err) {
       onToast(cleanErr(err), 'err')
     }
+  }
+
+  const addFiles = (incoming: BatchFileInfo[]): void => {
+    if (incoming.length === 0) return
+    setFiles((prev) => {
+      const seen = new Set(prev.map((f) => f.path))
+      const merged = [...prev, ...incoming.filter((f) => !seen.has(f.path))]
+      if (merged.length > MAX_FILES) onToast(L('Maksimal {n} gambar', { n: MAX_FILES }), 'err')
+      return merged.slice(0, MAX_FILES)
+    })
+  }
+
+  const onDropFiles = (e: DragEvent<HTMLDivElement>): void => {
+    e.preventDefault()
+    setDragOver(false)
+    if (running) return
+    const dropped = Array.from(e.dataTransfer.files || [])
+    const mapped: BatchFileInfo[] = dropped
+      .filter((f) => /\.(png|jpe?g|webp|gif|bmp)$/i.test(f.name))
+      .map((f) => ({ name: f.name, path: window.musemux.batchPathForFile(f), size: f.size }))
+      .filter((f) => f.path)
+    if (mapped.length === 0) onToast(L('Pilih gambar scene'), 'err')
+    else addFiles(mapped)
   }
 
   const toggle = (id: string): void => {
@@ -259,7 +284,23 @@ export function BatchModal({
         if (e.target === e.currentTarget) handleClose()
       }}
     >
-      <div className="modal pmodal" role="dialog" aria-modal="true" aria-label={L('Batch scene')}>
+      <div
+        className={`modal pmodal${dragOver ? ' is-drop' : ''}`}
+        role="dialog"
+        aria-modal="true"
+        aria-label={L('Batch scene')}
+        onDragOver={(e) => {
+          if (running) return
+          if (Array.from(e.dataTransfer.types || []).includes('Files')) {
+            e.preventDefault()
+            setDragOver(true)
+          }
+        }}
+        onDragLeave={(e) => {
+          if (e.currentTarget === e.target) setDragOver(false)
+        }}
+        onDrop={onDropFiles}
+      >
         <header className="modal-head gmodal-head">
           <div className="gmodal-title">
             <span className="gmodal-badge" aria-hidden="true">
@@ -297,7 +338,9 @@ export function BatchModal({
               )}
             </div>
             {files.length === 0 ? (
-              <p className="gmodal-hint">{L('Belum ada gambar. Pilih beberapa file atau satu folder (maks 40 gambar, 7MB per file).')}</p>
+              <p className="gmodal-hint">
+                {L('Belum ada gambar. Pilih beberapa file atau satu folder (maks 40 gambar, 7MB per file).')} {L('Atau tarik & lepas gambar ke sini.')}
+              </p>
             ) : (
               <div className="batch-files">
                 {files.map((f) => (
