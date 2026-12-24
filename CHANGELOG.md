@@ -2,6 +2,12 @@
 
 All notable changes to MuseMux. Format loosely follows [Keep a Changelog](https://keepachangelog.com/); versions follow the installer releases on [GitHub Releases](https://github.com/kenxyzt/musemux/releases).
 
+## [0.10.1] — 2026-12-24
+### Changed
+- **Windows-only for now**: removed the experimental macOS/Linux electron-builder targets, their npm scripts, and `.github/workflows/build-other-os.yml` (kept out of the public repo until they can actually be tested). `build/icon-512.png` dropped.
+- **Settings polish**: modal title now reads *Appearance, proxy & gateway* (was misleading “Proxy & data”); small `MuseMux v<version> · Windows` footer.
+- **Code-signing plumbing** documented in `docs/SIGNING.md`; installer workflow reads optional `CSC_LINK` / `CSC_KEY_PASSWORD` secrets (installer remains unsigned until a certificate is supplied).
+
 ## [0.10.0] — 2026-12-24
 ### Added
 - **Cross-platform build groundwork**: electron-builder `mac` (dmg/zip, x64+arm64) and `linux` (AppImage/deb) targets using 512px icon (`build/icon-512.png`); `npm run dist:linux` / `npm run dist:mac`; manual GitHub Actions workflow `build-other-os.yml` (ubuntu + macos runners).

@@ -95,6 +95,7 @@ const EN: Record<string, string> = {
   // header & bahasa
   'PENGATURAN': 'SETTINGS',
   'Proxy & data': 'Proxy & data',
+  'Tampilan, proxy & gateway': 'Appearance, proxy & gateway',
   'Tutup': 'Close',
   'Bahasa / Language': 'Language',
   'Bahasa UI / UI language': 'UI language',
@@ -803,7 +804,7 @@ export function SettingsModal({ settings, gateway, accountCount, accounts, onClo
         <header className="modal-head">
           <div>
             <p className="eyebrow">{L('PENGATURAN')}</p>
-            <h2 id="settings-title">{L('Proxy & data')}</h2>
+            <h2 id="settings-title">{L('Tampilan, proxy & gateway')}</h2>
           </div>
           <button type="button" className="iconbtn" onClick={onClose} aria-label={L('Tutup')}>
             <Icon name="x" size={16} />
@@ -1541,6 +1542,10 @@ export function SettingsModal({ settings, gateway, accountCount, accounts, onClo
               {L('Muse belum resmi dibuka di Indonesia, dan ngegabungin banyak akun buat lolos limit itu nabrak ToS Meta — risikonya akun kena banned. App ini nyimpen semuanya lokal di mesin lu, nggak ada server perantara.')}
             </p>
           </section>
+
+          <p className="settings-note" style={{ textAlign: 'center', marginTop: 14, opacity: 0.8 }}>
+            MuseMux v{settings.appVersion} · Windows
+          </p>
         </div>
       </div>
     </div>

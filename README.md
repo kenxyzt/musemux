@@ -133,16 +133,13 @@ Local server on `127.0.0.1` (default port **8790**), auth `Authorization: Bearer
 
 Prerequisites: Node 20+ (tested on Node 24), Windows 10/11.
 
-**Installer** (easiest): grab `MuseMux-Setup-0.10.0.exe` from [**Releases**](https://github.com/kenxyzt/musemux/releases) / the *Build Installer* workflow artifact, or build it yourself:
+**Installer** (easiest): grab `MuseMux-Setup-0.10.1.exe` from [**Releases**](https://github.com/kenxyzt/musemux/releases) / the *Build Installer* workflow artifact, or build it yourself:
 
 ```bash
 git clone https://github.com/kenxyzt/musemux.git
 cd musemux
 npm install
-npm run dist        # → dist\MuseMux-Setup-0.10.0.exe (NSIS x64, unsigned)
-npm run dist:linux  # experimental: AppImage + deb (x64)
-npm run dist:mac    # experimental: dmg + zip (x64 + arm64)
-# Linux/macOS packages are experimental (config + `.github/workflows/build-other-os.yml` included; tested on Windows only).
+npm run dist        # → dist\MuseMux-Setup-0.10.1.exe (NSIS x64, unsigned)
 ```
 
 > The installer isn't code-signed yet: Windows SmartScreen will pop up on install → **More info → Run anyway**.

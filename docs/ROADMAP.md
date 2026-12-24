@@ -135,3 +135,9 @@ Order = impact ÷ risk. Items that need a real logged-in Muse account are marked
 - [x] **CI workflow `build-other-os.yml`** — workflow_dispatch matrix for ubuntu-latest (`dist:linux`) & macos-latest (`dist:mac`) uploading artifacts. Not run/verified yet (needs GitHub).
 - [x] **Light theme contrast polish** — primary/ghost/disabled buttons, icon buttons, chips, filters, account tiles, code blocks.
 - [ ] Cross-platform runtime verification (login, tray, safeStorage on Linux/macOS) still pending actual hardware/CI run; concurrency/fingerprint intentionally skipped.
+
+
+## v0.10.1 — Windows-only cleanup, settings polish, signing plumbing
+- [x] **Hid cross-platform untuk sekarang** — target mac/linux, script `dist:linux|dist:mac`, `.github/workflows/build-other-os.yml`, dan `build/icon-512.png` dihapus dari repo publik; Windows tetap satu-satunya target terverifikasi. Roadmap cross-platform balik jadi backlog (butuh hardware/CI non-Windows dulu).
+- [x] **Polish kecil** — judul modal Settings jadi *Tampilan, proxy & gateway* (ID) / *Appearance, proxy & gateway* (EN); footer versi `MuseMux v<version> · Windows`.
+- [x] **Code-signing plumbing** — `docs/SIGNING.md` (butuh cert OV/EV/Azure Trusted Signing; `CSC_LINK` + `CSC_KEY_PASSWORD`), workflow Build Installer membaca secrets itu kalau ada. Tanpa cert, build tetap unsigned. Belum ada cert di mesin ini → belum bisa signing beneran.
