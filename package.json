@@ -1,7 +1,7 @@
 {
   "name": "musemux",
   "productName": "MuseMux",
-  "version": "0.11.0",
+  "version": "0.11.1",
   "description": "One local desktop app for many muse.ai accounts — isolated browser session per account, safe account pool, OpenAI-compatible API gateway (vision + group chat + best-of-N panel + judge), MCP server, and quick switcher. Bilingual UI (ID/EN).",
   "main": "./out/main/index.js",
   "private": true,

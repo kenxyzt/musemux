@@ -10,7 +10,7 @@ ideas we borrowed.
 
 | Repo | ★ | Shape | Focus | Maturity |
 |---|---:|---|---|---|
-| **MuseMux (this repo)** | – | Electron desktop (Windows) | manual multi-account cockpit + local API gateway | v0.11.0, bilingual UI + Batch + history + Tailscale + auto-update + split view + themes + organized Settings (Windows) |
+| **MuseMux (this repo)** | – | Electron desktop (Windows) | manual multi-account cockpit + local API gateway | v0.11.1, bilingual UI + Batch + history + Tailscale + auto-update + split view + themes + paged wide Settings (Windows) |
 | [czg86389-hub/muse2api](https://github.com/czg86389-hub/muse2api) | 2,531 | Python FastAPI + Docker | most popular multimodal gateway: chat, image, video (Muse Image 2 / Video 2), rotation pool, 48-hour keepalive + One-Tap | v1.6.17, releases almost daily |
 | [www222fff/muse2api](https://github.com/www222fff/muse2api) | 498 | Python FastAPI async | gateway with `MuseDriver` (mock / browser-CDP / protocol slot), account pool + failover | v0.1 framework |
 | [nikships/muse-cli](https://github.com/nikships/muse-cli) | 252 | Python CLI | Noise-XX protocol library + CLI with 457 methods, raw material for many projects | v0.3.x, active |

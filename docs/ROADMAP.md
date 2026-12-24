@@ -149,3 +149,8 @@ Order = impact ÷ risk. Items that need a real logged-in Muse account are marked
 - [x] **Batch drag & drop** — preload `batchPathForFile` via `webUtils.getPathForFile`; BatchModal drag handlers, `.is-drop` indicator, 40-file cap, extension filter.
 - [x] **Onboarding** — `Onboarding.tsx` card in stage when `accounts.length===0 && !localStorage['musemux:onboarded']`; quick language/theme/accent controls; Add first account / Later; dismiss stored.
 - Verified: onboarding renders in fresh vault, nav shows 11 sections, split ratio set/get + divider left calc, tests 39 + e2e.
+
+
+## v0.11.1 — Paged Settings + wide modal fix
+- [x] Settings nav click switches `activeSec` (only 1 `.settings-content > section` visible at a time — verified: Language → click Default proxy → only Default proxy shown); active item highlighted; search filters nav (verified: "Tailscale" → only Tailscale, auto-switched); no more scrollIntoView.
+- [x] Modal max-width fixed: old `.modal-settings { max-width: 580px }` was capping width; now `width/max-width: min(1260px, 96vw)`, height `min(880px, 92vh)`, content max-width 860px.

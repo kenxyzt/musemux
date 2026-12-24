@@ -2,6 +2,11 @@
 
 All notable changes to MuseMux. Format loosely follows [Keep a Changelog](https://keepachangelog.com/); versions follow the installer releases on [GitHub Releases](https://github.com/kenxyzt/musemux/releases).
 
+## [0.11.1] — 2026-12-24
+### Fixed
+- **Settings categories are now true pages** — clicking a category shows only that section (no scroll-to-section); active category highlighted; search filters the category list and jumps to the first match; content pane resets scroll on switch.
+- **Settings modal widened** to `min(1260px, 96vw)` (overrides the old 580px max-width), nav 240px, content max-width 860px.
+
 ## [0.11.0] — 2026-12-24
 ### Added
 - **Settings category sidebar + live search**: sticky left nav generated from sections, search filters sections by content; wider modal (1000px) with scrollable content pane. Fixes the endless single-column scroll.

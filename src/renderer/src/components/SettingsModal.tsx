@@ -7,6 +7,7 @@ import { Icon } from './icons'
 // Kamus EN untuk SettingsModal — kunci = frase ID sumber, nilai = terjemahan Inggris.
 const EN: Record<string, string> = {
   'Cari pengaturan…': 'Search settings…',
+  'Nggak ketemu di pengaturan': 'No matching settings',
   'Kategori pengaturan': 'Settings categories',
   'Tema & aksen': 'Theme & accent',
   'Tema terang atau gelap + warna aksen.': 'Light or dark theme + accent color.',
@@ -292,8 +293,10 @@ export function SettingsModal({ settings, gateway, accountCount, accounts, onClo
   const [upd, setUpd] = useState<UpdaterStatus | null>(null)
   const [updBusy, setUpdBusy] = useState(false)
   const bodyRef = useRef<HTMLDivElement>(null)
+  const contentRef = useRef<HTMLDivElement>(null)
   const [navQ, setNavQ] = useState('')
-  const [secs, setSecs] = useState<Array<{ id: string; title: string }>>([])
+  const [secs, setSecs] = useState<Array<{ id: string; title: string; text: string }>>([])
+  const [activeSec, setActiveSec] = useState<string | null>(null)
 
   useEffect(() => {
     const root = bodyRef.current
@@ -302,17 +305,28 @@ export function SettingsModal({ settings, gateway, accountCount, accounts, onClo
     els.forEach((el, i) => {
       el.id = `set-sec-${i}`
     })
-    setSecs(els.map((el, i) => ({ id: `set-sec-${i}`, title: (el.querySelector('h3')?.textContent || `Section ${i + 1}`).trim() })))
+    const list = els.map((el, i) => ({
+      id: `set-sec-${i}`,
+      title: (el.querySelector('h3')?.textContent || `Section ${i + 1}`).trim(),
+      text: (el.textContent || '').toLowerCase()
+    }))
+    setSecs(list)
+    setActiveSec((prev) => (prev && list.some((x) => x.id === prev) ? prev : list[0]?.id ?? null))
   }, [settings.language, upd?.state, tsStatus?.installed])
+
+  const navQl = navQ.trim().toLowerCase()
+  const navItems = secs.filter((x) => !navQl || x.title.toLowerCase().includes(navQl) || x.text.includes(navQl))
 
   useEffect(() => {
     const root = bodyRef.current
     if (!root) return
-    const q = navQ.trim().toLowerCase()
+    const ids = new Set(navItems.map((m) => m.id))
     root.querySelectorAll<HTMLElement>('.settings-content > section').forEach((el) => {
-      el.style.display = !q || (el.textContent || '').toLowerCase().includes(q) ? '' : 'none'
+      el.style.display = el.id === activeSec ? '' : 'none'
     })
-  }, [navQ, secs])
+    if (activeSec && !ids.has(activeSec) && navItems.length > 0) setActiveSec(navItems[0].id)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeSec, navQ, secs])
 
   useEffect(() => {
     let alive = true
@@ -847,22 +861,26 @@ export function SettingsModal({ settings, gateway, accountCount, accounts, onClo
               />
             </div>
             <nav aria-label={L('Kategori pengaturan')}>
-              {secs.map((sec) => (
+              {navItems.map((sec) => (
                 <button
                   key={sec.id}
                   type="button"
-                  className="settings-nav-item"
+                  className={`settings-nav-item${activeSec === sec.id ? ' is-on' : ''}`}
+                  aria-current={activeSec === sec.id ? 'page' : undefined}
                   onClick={() => {
-                    setNavQ('')
-                    window.setTimeout(() => document.getElementById(sec.id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60)
+                    setActiveSec(sec.id)
+                    window.setTimeout(() => {
+                      if (contentRef.current) contentRef.current.scrollTop = 0
+                    }, 0)
                   }}
                 >
                   {sec.title}
                 </button>
               ))}
+              {navItems.length === 0 && <span className="settings-nav-empty">{L('Nggak ketemu di pengaturan')}</span>}
             </nav>
           </aside>
-          <div className="settings-content">
+          <div className="settings-content" ref={contentRef}>
           <section className="settings-section">
             <h3>{L('Bahasa / Language')}</h3>
             <div className="settings-row">
