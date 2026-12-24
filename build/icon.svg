@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-labelledby="title desc">
+  <title id="title">MuseMux</title>
+  <desc id="desc">An M built from three separate panels with a hub dot in the middle, on a charcoal tile.</desc>
+  <defs>
+    <clipPath id="tile">
+      <rect x="16" y="16" width="480" height="480" rx="112"/>
+    </clipPath>
+  </defs>
+  <!-- Tile -->
+  <rect x="16" y="16" width="480" height="480" rx="112" fill="#141416"/>
+  <ellipse cx="256" cy="28" rx="330" ry="160" fill="#ffffff" opacity="0.045" clip-path="url(#tile)"/>
+  <rect x="17" y="17" width="478" height="478" rx="111" fill="none" stroke="#2b2b30" stroke-width="2"/>
+  <rect x="36" y="36" width="440" height="440" rx="94" fill="none" stroke="#ffffff" stroke-opacity="0.05" stroke-width="2"/>
+  <!-- M: dua panel tegak -->
+  <rect x="112" y="140" width="64" height="232" rx="16" fill="#f5a524"/>
+  <rect x="336" y="140" width="64" height="232" rx="16" fill="#f5a524"/>
+  <!-- M: chevron tengah, panel ketiga -->
+  <polygon points="184,140 256,268 328,140 274,140 256,198 238,140" fill="#f6e7ce"/>
+  <!-- Hub / spark muse -->
+  <circle cx="256" cy="330" r="26" fill="#f5a524"/>
+</svg>

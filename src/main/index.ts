@@ -348,18 +348,23 @@ function pushState(immediate = false): void {
   updateOverlay()
   const w = getWin()
   if (!w) return
+  const lang = vault.getSettings().language === 'en' ? 'en' : 'id'
   if (immediate) {
     if (pushTimer) {
       clearTimeout(pushTimer)
       pushTimer = null
     }
+    w.webContents.send('uiLang', lang)
     w.webContents.send('state', snapshot())
     return
   }
   if (pushTimer) return
   pushTimer = setTimeout(() => {
     pushTimer = null
-    getWin()?.webContents.send('state', snapshot())
+    const win = getWin()
+    if (!win) return
+    win.webContents.send('uiLang', vault.getSettings().language === 'en' ? 'en' : 'id')
+    win.webContents.send('state', snapshot())
   }, 70)
 }
 

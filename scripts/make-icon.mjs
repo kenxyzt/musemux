@@ -2,7 +2,7 @@
 // lalu packing PNG ke dalam ICO (format PNG-in-ICO, didukung Windows Vista+ & NSIS).
 // Jalankan sekali: node scripts/make-icon.mjs (butuh electron di node_modules)
 import { app, BrowserWindow } from 'electron'
-import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { fileURLToPath } from 'node:url'
@@ -13,29 +13,9 @@ mkdirSync(OUT, { recursive: true })
 
 const SIZES = [16, 24, 32, 48, 64, 128, 256]
 
-const html = `<!doctype html><html><head><style>html,body{margin:0;background:transparent;width:100%;height:100%;overflow:hidden}</style></head><body>
-<svg width="100%" height="100%" viewBox="0 0 256 256" xmlns="http://www.w3.org/2000/svg">
-  <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#1d2333"/>
-      <stop offset="1" stop-color="#0c0e13"/>
-    </linearGradient>
-    <linearGradient id="amber" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#ffc46b"/>
-      <stop offset="1" stop-color="#ff7a1a"/>
-    </linearGradient>
-    <radialGradient id="glow" cx="50%" cy="40%" r="65%">
-      <stop offset="0" stop-color="#ff9a2e" stop-opacity="0.38"/>
-      <stop offset="1" stop-color="#ff9a2e" stop-opacity="0"/>
-    </radialGradient>
-  </defs>
-  <rect x="8" y="8" width="240" height="240" rx="58" fill="url(#bg)"/>
-  <rect x="8" y="8" width="240" height="240" rx="58" fill="url(#glow)"/>
-  <rect x="9.5" y="9.5" width="237" height="237" rx="56.5" fill="none" stroke="#ffffff" stroke-opacity="0.09" stroke-width="3"/>
-  <path d="M76 173 V 92 Q 76 80 87 80 Q 94 80 99 87 L128 131 L157 87 Q162 80 169 80 Q180 80 180 92 V 173"
-        fill="none" stroke="url(#amber)" stroke-width="21" stroke-linecap="round" stroke-linejoin="round"/>
-  <circle cx="128" cy="186" r="8.5" fill="url(#amber)"/>
-</svg>
+const svg = readFileSync(join(OUT, 'icon.svg'), 'utf8')
+const html = `<!doctype html><html><head><style>html,body{margin:0;background:transparent;width:100%;height:100%;overflow:hidden}svg{width:100%;height:100%;display:block}</style></head><body>
+${svg}
 </body></html>`
 
 app.commandLine.appendSwitch('force-device-scale-factor', '1')
@@ -67,10 +47,10 @@ function packIco(pngs) {
 }
 
 app.whenReady().then(async () => {
-  // Render sekali di 256px, lalu resize ke semua ukuran (lebih gampang & konsisten warnanya)
+  // Render sekali di 512px, lalu resize ke semua ukuran + docs/logo.png
   const win = new BrowserWindow({
-    width: 256,
-    height: 256,
+    width: 512,
+    height: 512,
     useContentSize: true,
     show: false,
     frame: false,
@@ -87,14 +67,16 @@ app.whenReady().then(async () => {
   console.log('capture', shot.getSize().width + 'x' + shot.getSize().height)
 
   const pngs = SIZES.map((size) => {
-    const data = size === shot.getSize().width ? shot.toPNG() : shot.resize({ width: size, height: size, quality: 'best' }).toPNG()
+    const data = shot.resize({ width: size, height: size, quality: 'best' }).toPNG()
     console.log('icon', size, data.length, 'bytes')
     return { size, data }
   })
   const ico = packIco(pngs)
   writeFileSync(join(OUT, 'icon.ico'), ico)
   writeFileSync(join(OUT, 'icon.png'), pngs[pngs.length - 1].data)
-  console.log('OK build/icon.ico', ico.length, 'bytes · build/icon.png', pngs[pngs.length - 1].data.length, 'bytes')
+  mkdirSync(join(ROOT, 'docs'), { recursive: true })
+  writeFileSync(join(ROOT, 'docs', 'logo.png'), shot.toPNG())
+  console.log('OK build/icon.ico', ico.length, 'bytes · build/icon.png', pngs[pngs.length - 1].data.length, 'bytes · docs/logo.png', shot.toPNG().length, 'bytes')
   app.quit()
 }).catch((e) => {
   console.error('FATAL', e)

@@ -5,6 +5,7 @@ import { BatchModal } from './components/BatchModal'
 import { EmptyState } from './components/EmptyState'
 import { GroupChatModal } from './components/GroupChatModal'
 import { HistoryModal } from './components/HistoryModal'
+import { LogoMark } from './components/Logo'
 import { PanelModal } from './components/PanelModal'
 import { QuickSwitcher } from './components/QuickSwitcher'
 import { ShortcutsModal } from './components/ShortcutsModal'
@@ -271,9 +272,7 @@ export function App() {
     <div className="app">
       <header className="titlebar">
         <div className="titlebar-brand">
-          <span className="brand-mark" aria-hidden="true">
-            ◆
-          </span>
+          <LogoMark size={18} className="brand-mark" />
           <span className="brand-name">MuseMux</span>
           <span className="brand-tag">{L('LOKAL')}</span>
         </div>

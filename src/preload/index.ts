@@ -1,9 +1,42 @@
 import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron'
 import type { MuseMuxApi } from '../shared/api'
 import type { AppState, GroupChatEvent } from '../shared/types'
+import { translateMainError } from '../shared/errorL10n'
+
+// Bahasa UI aktif disinkronkan dari main lewat channel 'uiLang' (dikirim tiap pushState).
+let uiLang: 'id' | 'en' = 'id'
+ipcRenderer.on('uiLang', (_event: IpcRendererEvent, lang: unknown) => {
+  uiLang = lang === 'en' ? 'en' : 'id'
+})
+
+const rawInvoke = ipcRenderer.invoke.bind(ipcRenderer)
+
+/** Semua IPC lewat sini: error reject & hasil { ok:false, error } diterjemahin saat UI = English. */
+async function invoke<T = unknown>(channel: string, ...args: unknown[]): Promise<T> {
+  try {
+    const res = await rawInvoke(channel, ...args)
+    if (uiLang === 'en' && res && typeof res === 'object') {
+      const r = res as { ok?: unknown; error?: unknown }
+      if (r.ok === false && typeof r.error === 'string') {
+        const tr = translateMainError(r.error, uiLang)
+        if (tr !== r.error) return { ...(res as object), error: tr } as T
+      }
+    }
+    return res as T
+  } catch (err) {
+    if (uiLang === 'en') {
+      const raw = err instanceof Error ? err.message : String(err)
+      const m = raw.match(/^(Error invoking remote method '[^']+': (?:Error: )?)([\s\S]+)$/)
+      const inner = m ? m[2] : raw
+      const tr = translateMainError(inner, uiLang)
+      if (tr !== inner) throw new Error(m ? m[1] + tr : tr)
+    }
+    throw err
+  }
+}
 
 const api: MuseMuxApi = {
-  getState: () => ipcRenderer.invoke('state:get'),
+  getState: () => invoke('state:get'),
   onState: (cb) => {
     const listener = (_event: IpcRendererEvent, state: AppState): void => cb(state)
     ipcRenderer.on('state', listener)
@@ -12,31 +45,31 @@ const api: MuseMuxApi = {
     }
   },
 
-  createAccount: (input) => ipcRenderer.invoke('accounts:create', input),
-  updateAccount: (id, input) => ipcRenderer.invoke('accounts:update', id, input),
-  deleteAccount: (id) => ipcRenderer.invoke('accounts:delete', id),
-  undoDeleteAccount: () => ipcRenderer.invoke('accounts:undoDelete'),
-  copyField: (id, field) => ipcRenderer.invoke('accounts:copy', id, field),
-  copyText: (text) => ipcRenderer.invoke('app:copyText', text),
-  getTotp: (id) => ipcRenderer.invoke('accounts:totp', id),
-  clearSession: (id) => ipcRenderer.invoke('accounts:clearSession', id),
-  setAccountPinned: (id, pinned) => ipcRenderer.invoke('accounts:pin', id, pinned),
-  reorderAccounts: (ids) => ipcRenderer.invoke('accounts:reorder', ids),
+  createAccount: (input) => invoke('accounts:create', input),
+  updateAccount: (id, input) => invoke('accounts:update', id, input),
+  deleteAccount: (id) => invoke('accounts:delete', id),
+  undoDeleteAccount: () => invoke('accounts:undoDelete'),
+  copyField: (id, field) => invoke('accounts:copy', id, field),
+  copyText: (text) => invoke('app:copyText', text),
+  getTotp: (id) => invoke('accounts:totp', id),
+  clearSession: (id) => invoke('accounts:clearSession', id),
+  setAccountPinned: (id, pinned) => invoke('accounts:pin', id, pinned),
+  reorderAccounts: (ids) => invoke('accounts:reorder', ids),
 
-  selectAccount: (id) => ipcRenderer.invoke('view:select', id),
-  setBounds: (bounds) => ipcRenderer.invoke('view:bounds', bounds),
-  setOverlay: (overlay) => ipcRenderer.invoke('view:overlay', overlay),
-  nav: (action) => ipcRenderer.invoke('view:nav', action),
-  goTo: (url) => ipcRenderer.invoke('view:goto', url),
+  selectAccount: (id) => invoke('view:select', id),
+  setBounds: (bounds) => invoke('view:bounds', bounds),
+  setOverlay: (overlay) => invoke('view:overlay', overlay),
+  nav: (action) => invoke('view:nav', action),
+  goTo: (url) => invoke('view:goto', url),
 
-  checkQuota: (id) => ipcRenderer.invoke('quota:check', id),
-  checkAllQuotas: () => ipcRenderer.invoke('quota:checkAll'),
+  checkQuota: (id) => invoke('quota:check', id),
+  checkAllQuotas: () => invoke('quota:checkAll'),
 
-  relogin: (id) => ipcRenderer.invoke('accounts:relogin', id),
-  healthCookies: () => ipcRenderer.invoke('health:cookies'),
+  relogin: (id) => invoke('accounts:relogin', id),
+  healthCookies: () => invoke('health:cookies'),
 
-  groupStart: (input) => ipcRenderer.invoke('group:start', input),
-  groupCancel: () => ipcRenderer.invoke('group:cancel'),
+  groupStart: (input) => invoke('group:start', input),
+  groupCancel: () => invoke('group:cancel'),
   onGroup: (cb) => {
     const listener = (_event: IpcRendererEvent, ev: GroupChatEvent): void => cb(ev)
     ipcRenderer.on('group', listener)
@@ -44,7 +77,7 @@ const api: MuseMuxApi = {
       ipcRenderer.removeListener('group', listener)
     }
   },
-  panelRun: (input) => ipcRenderer.invoke('panel:run', input),
+  panelRun: (input) => invoke('panel:run', input),
   onPanel: (cb) => {
     const listener = (_event: IpcRendererEvent, ev: Parameters<typeof cb>[0]): void => cb(ev)
     ipcRenderer.on('panel', listener)
@@ -52,12 +85,12 @@ const api: MuseMuxApi = {
       ipcRenderer.removeListener('panel', listener)
     }
   },
-  tasteSave: (input) => ipcRenderer.invoke('taste:save', input),
-  tasteDelete: (id) => ipcRenderer.invoke('taste:delete', id),
-  batchPickFiles: () => ipcRenderer.invoke('batch:pickFiles'),
-  batchPickFolder: () => ipcRenderer.invoke('batch:pickFolder'),
-  batchStart: (input) => ipcRenderer.invoke('batch:start', input),
-  batchCancel: () => ipcRenderer.invoke('batch:cancel'),
+  tasteSave: (input) => invoke('taste:save', input),
+  tasteDelete: (id) => invoke('taste:delete', id),
+  batchPickFiles: () => invoke('batch:pickFiles'),
+  batchPickFolder: () => invoke('batch:pickFolder'),
+  batchStart: (input) => invoke('batch:start', input),
+  batchCancel: () => invoke('batch:cancel'),
   onBatch: (cb) => {
     const listener = (_event: IpcRendererEvent, ev: Parameters<typeof cb>[0]): void => cb(ev)
     ipcRenderer.on('batch', listener)
@@ -65,9 +98,9 @@ const api: MuseMuxApi = {
       ipcRenderer.removeListener('batch', listener)
     }
   },
-  panelHistoryList: () => ipcRenderer.invoke('panelHistory:list'),
-  panelHistoryWinner: (entryId, winnerLabel) => ipcRenderer.invoke('panelHistory:winner', entryId, winnerLabel),
-  panelHistoryDelete: (entryId) => ipcRenderer.invoke('panelHistory:delete', entryId),
+  panelHistoryList: () => invoke('panelHistory:list'),
+  panelHistoryWinner: (entryId, winnerLabel) => invoke('panelHistory:winner', entryId, winnerLabel),
+  panelHistoryDelete: (entryId) => invoke('panelHistory:delete', entryId),
   onPalette: (cb) => {
     const listener = (): void => cb()
     ipcRenderer.on('palette', listener)
@@ -76,26 +109,26 @@ const api: MuseMuxApi = {
     }
   },
 
-  updateSettings: (patch) => ipcRenderer.invoke('settings:update', patch),
-  testProxy: (url) => ipcRenderer.invoke('proxy:test', url),
+  updateSettings: (patch) => invoke('settings:update', patch),
+  testProxy: (url) => invoke('proxy:test', url),
 
-  openDataDir: () => ipcRenderer.invoke('app:openDataDir'),
-  openExternal: (url) => ipcRenderer.invoke('app:openExternal', url),
+  openDataDir: () => invoke('app:openDataDir'),
+  openExternal: (url) => invoke('app:openExternal', url),
 
-  vaultExport: (passphrase) => ipcRenderer.invoke('vault:export', passphrase),
-  vaultImport: (passphrase) => ipcRenderer.invoke('vault:import', passphrase),
+  vaultExport: (passphrase) => invoke('vault:export', passphrase),
+  vaultImport: (passphrase) => invoke('vault:import', passphrase),
 
-  gatewayStart: () => ipcRenderer.invoke('gateway:start'),
-  gatewayStop: () => ipcRenderer.invoke('gateway:stop'),
-  gatewayCreateKey: (input) => ipcRenderer.invoke('gateway:createKey', input),
-  gatewayRotateKey: (id) => ipcRenderer.invoke('gateway:rotateKey', id),
-  gatewayCopyKey: (id) => ipcRenderer.invoke('gateway:copyKey', id),
-  gatewayUpdateKey: (id, patch) => ipcRenderer.invoke('gateway:updateKey', id, patch),
-  gatewayDeleteKey: (id) => ipcRenderer.invoke('gateway:deleteKey', id),
-  gatewaySetPort: (port) => ipcRenderer.invoke('gateway:setPort', port),
-  gatewayUpdate: (patch) => ipcRenderer.invoke('gateway:update', patch),
-  gatewayClearThreads: () => ipcRenderer.invoke('gateway:clearThreads'),
-  alertsTest: () => ipcRenderer.invoke('alerts:test')
+  gatewayStart: () => invoke('gateway:start'),
+  gatewayStop: () => invoke('gateway:stop'),
+  gatewayCreateKey: (input) => invoke('gateway:createKey', input),
+  gatewayRotateKey: (id) => invoke('gateway:rotateKey', id),
+  gatewayCopyKey: (id) => invoke('gateway:copyKey', id),
+  gatewayUpdateKey: (id, patch) => invoke('gateway:updateKey', id, patch),
+  gatewayDeleteKey: (id) => invoke('gateway:deleteKey', id),
+  gatewaySetPort: (port) => invoke('gateway:setPort', port),
+  gatewayUpdate: (patch) => invoke('gateway:update', patch),
+  gatewayClearThreads: () => invoke('gateway:clearThreads'),
+  alertsTest: () => invoke('alerts:test')
 }
 
 contextBridge.exposeInMainWorld('musemux', api)
