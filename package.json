@@ -1,7 +1,7 @@
 {
   "name": "musemux",
   "productName": "MuseMux",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "description": "One local desktop app for many muse.ai accounts — isolated browser session per account, safe account pool, OpenAI-compatible API gateway (vision + group chat + best-of-N panel + judge), MCP server, and quick switcher. Bilingual UI (ID/EN).",
   "main": "./out/main/index.js",
   "private": true,
@@ -39,6 +39,14 @@
       ],
       "icon": "build/icon.ico"
     },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "kenxyzt",
+        "repo": "musemux",
+        "releaseType": "release"
+      }
+    ],
     "nsis": {
       "oneClick": false,
       "perMachine": false,
@@ -79,5 +87,8 @@
     "react-dom": "^19.3.1",
     "typescript": "~5.9.3",
     "vite": "^8.4.5"
+  },
+  "dependencies": {
+    "electron-updater": "^6.8.11"
   }
 }

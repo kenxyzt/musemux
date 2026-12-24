@@ -21,6 +21,7 @@ import type {
   PanelResult,
   PanelRunInput,
   TailscaleStatus,
+  UpdaterStatus,
   ProxyTestResult,
   PublicAccount,
   PublicSettings,
@@ -109,4 +110,11 @@ export interface MuseMuxApi {
   /** Wizard Tailscale: status & aktifkan serve gateway ke tailnet. */
   tailscaleStatus(): Promise<TailscaleStatus>
   tailscaleServe(port?: number): Promise<TailscaleStatus>
+
+  /** Auto-update via GitHub Releases. */
+  updaterStatus(): Promise<UpdaterStatus>
+  updaterCheck(): Promise<UpdaterStatus>
+  updaterDownload(): Promise<UpdaterStatus>
+  updaterInstall(): Promise<{ ok: boolean }>
+  onUpdater(cb: (status: UpdaterStatus) => void): () => void
 }

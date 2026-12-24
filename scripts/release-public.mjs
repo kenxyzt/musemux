@@ -160,16 +160,28 @@ async function main() {
     })
     if (rel.status !== 201 || !rel.json?.id) throw new Error(`Release create failed (${rel.status}): ${rel.text}`)
     console.log('[release] created release', rel.json.html_url)
-    const up = await fetch(`https://uploads.github.com/repos/${PUBLIC_REPO}/releases/${rel.json.id}/assets?name=${encodeURIComponent(`MuseMux-Setup-${version}.exe`)}`, {
-      method: 'POST',
-      headers: { Authorization: 'Bearer ' + token, Accept: 'application/vnd.github+json', 'Content-Type': 'application/octet-stream', 'Content-Length': String(size), 'User-Agent': 'musemux-release' },
-      body: createReadStream(installer),
-      duplex: 'half',
-      signal: AbortSignal.timeout(300000)
-    })
-    const asset = await up.json().catch(() => ({}))
-    if (up.status !== 201) throw new Error(`Asset upload failed (${up.status}): ${JSON.stringify(asset)}`)
-    console.log(`[release] uploaded ${asset.name} (${asset.size} bytes, ${asset.state})`)
+    // Installer + metadata auto-update (latest.yml & blockmap) — electron-updater butuh ketiganya.
+    const latestYml = join(ROOT, 'dist', 'latest.yml')
+    if (!existsSync(latestYml)) throw new Error('dist/latest.yml was not generated — check build.publish config in package.json')
+    const uploads = [
+      { name: `MuseMux-Setup-${version}.exe`, file: installer, type: 'application/octet-stream' },
+      { name: 'latest.yml', file: latestYml, type: 'text/yaml' }
+    ]
+    const blockmap = installer + '.blockmap'
+    if (existsSync(blockmap)) uploads.push({ name: `MuseMux-Setup-${version}.exe.blockmap`, file: blockmap, type: 'application/octet-stream' })
+    for (const a of uploads) {
+      const sizeA = statSync(a.file).size
+      const up = await fetch(`https://uploads.github.com/repos/${PUBLIC_REPO}/releases/${rel.json.id}/assets?name=${encodeURIComponent(a.name)}`, {
+        method: 'POST',
+        headers: { Authorization: 'Bearer ' + token, Accept: 'application/vnd.github+json', 'Content-Type': a.type, 'Content-Length': String(sizeA), 'User-Agent': 'musemux-release' },
+        body: createReadStream(a.file),
+        duplex: 'half',
+        signal: AbortSignal.timeout(300000)
+      })
+      const asset = await up.json().catch(() => ({}))
+      if (up.status !== 201) throw new Error(`Asset upload failed for ${a.name} (${up.status}): ${JSON.stringify(asset)}`)
+      console.log(`[release] uploaded ${asset.name} (${asset.size} bytes, ${asset.state})`)
+    }
     console.log(`[release] done → ${rel.json.html_url}`)
     console.log(`[release] SHA-256 ${sha}`)
   } finally {

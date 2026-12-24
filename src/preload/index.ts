@@ -104,6 +104,17 @@ const api: MuseMuxApi = {
   panelHistoryUpdate: (entryId, patch) => invoke('panelHistory:update', entryId, patch),
   tailscaleStatus: () => invoke('tailscale:status'),
   tailscaleServe: (port) => invoke('tailscale:serve', port),
+  updaterStatus: () => invoke('updater:status'),
+  updaterCheck: () => invoke('updater:check'),
+  updaterDownload: () => invoke('updater:download'),
+  updaterInstall: () => invoke('updater:install'),
+  onUpdater: (cb) => {
+    const listener = (_event: IpcRendererEvent, status: Parameters<typeof cb>[0]): void => cb(status)
+    ipcRenderer.on('updater', listener)
+    return () => {
+      ipcRenderer.removeListener('updater', listener)
+    }
+  },
   onPalette: (cb) => {
     const listener = (): void => cb()
     ipcRenderer.on('palette', listener)

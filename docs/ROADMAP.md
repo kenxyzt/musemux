@@ -115,3 +115,10 @@ Order = impact ÷ risk. Items that need a real logged-in Muse account are marked
 - [x] **Bilingual OS notification titles** — `NOTIF_TITLES_EN` used by `raiseAlert` when UI language = en.
 - [x] **Community files** — `CHANGELOG.md`, `SECURITY.md`, `CONTRIBUTING.md`, `.github/ISSUE_TEMPLATE/{bug_report,feature_request}.yml`; README links + 0.7.0 installer refs.
 - [ ] Still open (bigger/risk): auto-update, light theme + accent picker, split view, cross-platform, concurrency>1/fingerprint.
+
+
+## v0.8.0 — Auto-update (GitHub Releases)
+- [x] **electron-updater wired** — `src/main/updater.ts` (`registerUpdater`): autoDownload=false, allowPrerelease=false, checks 6 s after launch when packaged; events checking/update-available/not-available/download-progress/update-downloaded/error → `updater` live events; IPC `updater:status|check|download|install`; non-packaged returns `dev-only`.
+- [x] **Settings → Auto-update** — shows current version/state, *Check for updates*, *Download update* with progress bar, *Install & restart*; bilingual (ID/EN). `UpdaterStatus` in shared types + preload API.
+- [x] **Release pipeline** — `build.publish` GitHub provider (kenxyzt/musemux); `scripts/release-public.mjs` requires `dist/latest.yml` and uploads installer + `latest.yml` + `.exe.blockmap` to the release. `electron-updater` added to dependencies.
+- [ ] Still open (bigger/risk): light theme + accent picker, split view, cross-platform, concurrency>1/fingerprint.

@@ -344,6 +344,17 @@ export interface PanelResult {
   winnerLabel?: string | null
 }
 
+export interface UpdaterStatus {
+  state: 'idle' | 'checking' | 'available' | 'not-available' | 'downloading' | 'downloaded' | 'error' | 'dev-only'
+  currentVersion: string
+  packaged: boolean
+  version?: string | null
+  percent?: number | null
+  transferred?: number | null
+  total?: number | null
+  message?: string | null
+}
+
 export interface TailscaleStatus {
   installed: boolean
   running: boolean

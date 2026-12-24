@@ -2,6 +2,11 @@
 
 All notable changes to MuseMux. Format loosely follows [Keep a Changelog](https://keepachangelog.com/); versions follow the installer releases on [GitHub Releases](https://github.com/kenxyzt/musemux/releases).
 
+## [0.8.0] — 2026-12-24
+### Added
+- **Auto-update via GitHub Releases** (`electron-updater`): background check after launch + manual check in Settings → Auto-update, download with progress bar, Install & restart (auto-install on quit). Dev builds report dev-only. `build.publish` GitHub config + `latest.yml` / `.blockmap` assets uploaded by `npm run release:public`.
+- Settings Auto-update section (bilingual ID/EN); `updater:status/check/download/install` IPC + `updater` live events.
+
 ## [0.7.0] — 2026-12-24
 ### Added
 - **Tailscale wizard** in Settings: detects `tailscale` status, shows tailnet IP/DNS name, one-click `tailscale serve --bg` for the gateway port, copies the `https://…ts.net/v1` URL for remote bots.

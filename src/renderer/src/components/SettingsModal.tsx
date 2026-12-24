@@ -1,11 +1,25 @@
 import { useEffect, useMemo, useState } from 'react'
-import type { GatewayPublic, PublicAccount, PublicSettings, TailscaleStatus } from '../../../shared/types'
+import type { GatewayPublic, PublicAccount, PublicSettings, TailscaleStatus, UpdaterStatus } from '../../../shared/types'
 import { timeAgo } from '../lib'
 import { makeT } from '../i18n'
 import { Icon } from './icons'
 
 // Kamus EN untuk SettingsModal — kunci = frase ID sumber, nilai = terjemahan Inggris.
 const EN: Record<string, string> = {
+  'Auto-update': 'Auto-update',
+  'Cek update dari GitHub Releases. Installer unsigned — update tetap jalan, cuma SmartScreen awal aja.':
+    'Check for updates from GitHub Releases. Installer is unsigned — updates still work, only the initial SmartScreen warning.',
+  'Cek update': 'Check for updates',
+  'Update tersedia: v{version}': 'Update available: v{version}',
+  'Mengunduh update… {pct}%': 'Downloading update… {pct}%',
+  'Update siap dipasang: v{version}': 'Update ready to install: v{version}',
+  'Versi sekarang v{version} — udah paling baru.': 'Current version v{version} — up to date.',
+  'Ngecek update…': 'Checking for updates…',
+  'Download update': 'Download update',
+  'Install & restart': 'Install & restart',
+  'Auto-update cuma jalan di app hasil installer (build dev nggak).': 'Auto-update only works in the installed app (not in dev builds).',
+  'Gagal cek update: {error}': 'Update check failed: {error}',
+  'Restart buat pasang update': 'Restarting to install update',
   'Tailscale (akses bot dari luar)': 'Tailscale (bot access from outside)',
   'Biar bot di VPS/server lain bisa manggil gateway ini via HTTPS tailnet — klik Aktifkan, nanti URL-nya muncul. Gateway tetap bind ke 127.0.0.1.':
     'Let bots on a VPS/other server call this gateway over tailnet HTTPS — click Enable and the URL appears. The gateway still binds to 127.0.0.1.',
@@ -260,6 +274,54 @@ export function SettingsModal({ settings, gateway, accountCount, accounts, onClo
   const [autoBusy, setAutoBusy] = useState(false)
   const [tsStatus, setTsStatus] = useState<TailscaleStatus | null>(null)
   const [tsBusy, setTsBusy] = useState(false)
+  const [upd, setUpd] = useState<UpdaterStatus | null>(null)
+  const [updBusy, setUpdBusy] = useState(false)
+
+  useEffect(() => {
+    let alive = true
+    window.musemux
+      .updaterStatus()
+      .then((st) => {
+        if (alive) setUpd(st)
+      })
+      .catch(() => {})
+    const off = window.musemux.onUpdater((st) => {
+      if (alive) setUpd(st)
+    })
+    return () => {
+      alive = false
+      off()
+    }
+  }, [])
+
+  const checkUpd = async (): Promise<void> => {
+    setUpdBusy(true)
+    try {
+      setUpd(await window.musemux.updaterCheck())
+    } catch (err) {
+      onToast(err instanceof Error ? err.message : String(err), 'err')
+    } finally {
+      setUpdBusy(false)
+    }
+  }
+  const downloadUpd = async (): Promise<void> => {
+    setUpdBusy(true)
+    try {
+      setUpd(await window.musemux.updaterDownload())
+    } catch (err) {
+      onToast(err instanceof Error ? err.message : String(err), 'err')
+    } finally {
+      setUpdBusy(false)
+    }
+  }
+  const installUpd = async (): Promise<void> => {
+    try {
+      const r = await window.musemux.updaterInstall()
+      if (r.ok) onToast(L('Restart buat pasang update'))
+    } catch (err) {
+      onToast(err instanceof Error ? err.message : String(err), 'err')
+    }
+  }
 
   useEffect(() => {
     let alive = true
@@ -1018,6 +1080,49 @@ export function SettingsModal({ settings, gateway, accountCount, accounts, onClo
             <p className="settings-note">
               {L('Alert dikirim ke webhook (Discord/Slack/generic): akun logout, kuota ≥ 90%, akun kena cooldown 30 mnt. Dedepe 5–30 mnt per event.')}
             </p>
+          </section>
+
+          <section className="settings-section">
+            <h3>{L('Auto-update')}</h3>
+            <p className="settings-note">
+              {L('Cek update dari GitHub Releases. Installer unsigned — update tetap jalan, cuma SmartScreen awal aja.')}
+            </p>
+            {upd && (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                <div className="settings-note">
+                  {(!upd.packaged || upd.state === 'dev-only') && L('Auto-update cuma jalan di app hasil installer (build dev nggak).')}
+                  {upd.packaged && upd.state === 'idle' && L('Versi sekarang v{version} — udah paling baru.', { version: upd.currentVersion })}
+                  {upd.state === 'checking' && L('Ngecek update…')}
+                  {upd.state === 'not-available' && L('Versi sekarang v{version} — udah paling baru.', { version: upd.currentVersion })}
+                  {upd.state === 'available' && L('Update tersedia: v{version}', { version: upd.version ?? '?' })}
+                  {upd.state === 'downloading' && L('Mengunduh update… {pct}%', { pct: upd.percent ?? 0 })}
+                  {upd.state === 'downloaded' && L('Update siap dipasang: v{version}', { version: upd.version ?? '?' })}
+                  {upd.state === 'error' && L('Gagal cek update: {error}', { error: upd.message ?? 'error' })}
+                </div>
+                {upd.state === 'downloading' && (
+                  <div className="upd-bar" aria-hidden="true">
+                    <span style={{ width: `${Math.min(100, Math.max(0, upd.percent ?? 0))}%` }} />
+                  </div>
+                )}
+                <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                  {upd.packaged && upd.state !== 'downloaded' && (
+                    <button type="button" className="btn btn-ghost btn-sm" onClick={() => void checkUpd()} disabled={updBusy || upd.state === 'checking' || upd.state === 'downloading' || upd.state === 'dev-only'}>
+                      {L('Cek update')}
+                    </button>
+                  )}
+                  {upd.state === 'available' && (
+                    <button type="button" className="btn btn-primary btn-sm" onClick={() => void downloadUpd()} disabled={updBusy}>
+                      {L('Download update')}
+                    </button>
+                  )}
+                  {upd.state === 'downloaded' && (
+                    <button type="button" className="btn btn-primary btn-sm" onClick={() => void installUpd()}>
+                      {L('Install & restart')}
+                    </button>
+                  )}
+                </div>
+              </div>
+            )}
           </section>
 
           <section className="settings-section">

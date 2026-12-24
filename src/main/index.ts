@@ -56,6 +56,7 @@ import type {
   TasteInput
 } from '../shared/types'
 import { migrateLegacyUserData } from './migrate'
+import { registerUpdater } from './updater'
 import { Vault, resolveDataDir } from './vault'
 import { ViewManager, partitionOf } from './views'
 import { probeQuota } from './quota'
@@ -1461,6 +1462,7 @@ async function bootstrap(): Promise<void> {
 
   Menu.setApplicationMenu(null)
   registerIpc()
+  registerUpdater(getWin)
   createWindow()
   setupTray()
   try {
