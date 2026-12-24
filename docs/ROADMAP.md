@@ -122,3 +122,9 @@ Order = impact ÷ risk. Items that need a real logged-in Muse account are marked
 - [x] **Settings → Auto-update** — shows current version/state, *Check for updates*, *Download update* with progress bar, *Install & restart*; bilingual (ID/EN). `UpdaterStatus` in shared types + preload API.
 - [x] **Release pipeline** — `build.publish` GitHub provider (kenxyzt/musemux); `scripts/release-public.mjs` requires `dist/latest.yml` and uploads installer + `latest.yml` + `.exe.blockmap` to the release. `electron-updater` added to dependencies.
 - [ ] Still open (bigger/risk): light theme + accent picker, split view, cross-platform, concurrency>1/fingerprint.
+
+
+## v0.9.0 — Light theme + accent colors + split view
+- [x] **Theme & accent** — vault settings `theme: 'dark'|'light'`, `accent: 'amber'|'blue'|'violet'|'emerald'|'rose'` (default dark/amber), sanitized on load, `settings:update` validates; App sets `document.documentElement.dataset.theme/accent`; CSS `[data-theme='light']` overrides + 5 accent variable sets; Settings section with Theme select + 5 accent dots; bilingual.
+- [x] **Split view** — `ViewManager`: `splitId`, `setSplit()`, `applyBounds()` lays active (left) & split (right) with 2px gap inside the stage rect, respects overlay/hide; cleared when selecting/removing that account. IPC `view:split`, API `setSplit`, `AppState.splitId`; TopBar `Split view` dropdown (off + other accounts). Demo verified: setSplit/clear returns id/null, state & select sync, layout path code reviewed.
+- [ ] Not done: cross-platform (Linux/macOS), concurrency>1/fingerprint (intentionally skipped per safety).

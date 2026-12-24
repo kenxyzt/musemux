@@ -52,6 +52,7 @@ export class ViewManager {
   private proxyKeys = new Map<string, string>()
   private recoverTries = new Map<string, number>()
   private activeId: string | null = null
+  private splitId: string | null = null
   private overlay = false
   private bounds: Rectangle = { x: 0, y: 0, width: 0, height: 0 }
 
@@ -65,6 +66,59 @@ export class ViewManager {
 
   getActiveId(): string | null {
     return this.activeId
+  }
+
+  getSplitId(): string | null {
+    return this.splitId
+  }
+
+  private rectFor(slot: 'left' | 'right', hasSplit: boolean): Rectangle {
+    const b = this.bounds
+    if (!hasSplit) return b
+    const gap = 2
+    const w = Math.max(0, Math.floor((b.width - gap) / 2))
+    if (slot === 'left') return { x: b.x, y: b.y, width: w, height: b.height }
+    return { x: b.x + w + gap, y: b.y, width: Math.max(0, b.width - w - gap), height: b.height }
+  }
+
+  /** Terapin bounds tergantung split view: 1 layar penuh, atau 2 akun kiri-kanan. */
+  private applyBounds(): void {
+    if (this.bounds.width <= 0 || this.bounds.height <= 0) return
+    const active = this.activeId ? this.views.get(this.activeId) : undefined
+    const split = this.splitId && this.splitId !== this.activeId ? this.views.get(this.splitId) : undefined
+    if (active) {
+      active.view.setBounds(this.rectFor('left', Boolean(split)))
+      this.setViewVisible(active, !this.overlay)
+    }
+    if (split) {
+      split.view.setBounds(this.rectFor('right', true))
+      this.setViewVisible(split, !this.overlay)
+    }
+  }
+
+  /** Tampilin akun kedua di sebelah kanan (null = matiin split). */
+  async setSplit(accountId: string | null): Promise<void> {
+    const next = accountId && accountId !== this.activeId ? accountId : null
+    if (this.splitId && this.splitId !== next) {
+      const prev = this.views.get(this.splitId)
+      if (prev) this.setViewVisible(prev, false)
+    }
+    this.splitId = next
+    if (next) {
+      const m = await this.ensure(next)
+      if (!m) {
+        this.splitId = null
+        this.applyBounds()
+        this.onChange()
+        return
+      }
+      if (this.splitId !== next) return
+      m.view.setBounds(this.rectFor('right', true))
+      this.setViewVisible(m, !this.overlay)
+      this.vault.touchOpened(next)
+    }
+    this.applyBounds()
+    this.onChange()
   }
 
   isOverlay(): boolean {
@@ -399,6 +453,11 @@ export class ViewManager {
 
   async select(accountId: string | null): Promise<void> {
     if (accountId && accountId !== this.activeId) this.recoverTries.delete(accountId)
+    if (this.splitId && (accountId === null || accountId === this.splitId)) {
+      const sPrev = this.views.get(this.splitId)
+      if (sPrev) this.setViewVisible(sPrev, false)
+      this.splitId = null
+    }
     if (this.activeId && this.activeId !== accountId) {
       const prev = this.views.get(this.activeId)
       if (prev) this.setViewVisible(prev, false)
@@ -414,8 +473,7 @@ export class ViewManager {
       return
     }
     if (this.activeId !== accountId) return
-    if (this.bounds.width > 0 && this.bounds.height > 0) m.view.setBounds(this.bounds)
-    this.setViewVisible(m, !this.overlay)
+    this.applyBounds()
     this.vault.touchOpened(accountId)
     this.onChange()
   }
@@ -427,15 +485,13 @@ export class ViewManager {
       width: Math.max(0, Math.round(rect.width)),
       height: Math.max(0, Math.round(rect.height))
     }
-    const m = this.activeId ? this.views.get(this.activeId) : undefined
-    if (m && this.bounds.width > 0 && this.bounds.height > 0) m.view.setBounds(this.bounds)
+    this.applyBounds()
   }
 
   setOverlay(overlay: boolean): void {
     if (this.overlay === overlay) return
     this.overlay = overlay
-    const m = this.activeId ? this.views.get(this.activeId) : undefined
-    if (m) this.setViewVisible(m, !overlay)
+    this.applyBounds()
     this.onChange()
   }
 
@@ -498,6 +554,7 @@ export class ViewManager {
 
   async deleteAccount(accountId: string): Promise<void> {
     if (this.activeId === accountId) this.activeId = null
+    if (this.splitId === accountId) this.splitId = null
     const m = this.views.get(accountId)
     if (m) {
       if (m.urlTimer) clearTimeout(m.urlTimer)

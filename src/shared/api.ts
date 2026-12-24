@@ -51,6 +51,7 @@ export interface MuseMuxApi {
 
   selectAccount(id: string | null): Promise<void>
   setBounds(bounds: ViewBounds): Promise<void>
+  setSplit(id: string | null): Promise<string | null>
   setOverlay(overlay: boolean): Promise<void>
   nav(action: NavAction): Promise<void>
   goTo(url: string): Promise<void>
@@ -86,7 +87,7 @@ export interface MuseMuxApi {
   /** Ctrl+K dari main process (termasuk waktu fokus di view akun) → toggle quick switcher. */
   onPalette(cb: () => void): () => void
 
-  updateSettings(patch: { defaultProxy?: string; autoQuotaEnabled?: boolean; autoQuotaHours?: number; desktopNotifications?: boolean; language?: 'id' | 'en' }): Promise<PublicSettings>
+  updateSettings(patch: { defaultProxy?: string; autoQuotaEnabled?: boolean; autoQuotaHours?: number; desktopNotifications?: boolean; language?: 'id' | 'en'; theme?: 'dark' | 'light'; accent?: 'amber' | 'blue' | 'violet' | 'emerald' | 'rose' }): Promise<PublicSettings>
   testProxy(url: string): Promise<ProxyTestResult>
 
   openDataDir(): Promise<void>

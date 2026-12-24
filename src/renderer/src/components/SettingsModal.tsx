@@ -6,6 +6,18 @@ import { Icon } from './icons'
 
 // Kamus EN untuk SettingsModal — kunci = frase ID sumber, nilai = terjemahan Inggris.
 const EN: Record<string, string> = {
+  'Tema & aksen': 'Theme & accent',
+  'Tema terang atau gelap + warna aksen.': 'Light or dark theme + accent color.',
+  Tema: 'Theme',
+  Gelap: 'Dark',
+  Terang: 'Light',
+  'Warna aksen': 'Accent color',
+  'Tema disimpan': 'Theme saved',
+  'Aksen dipilih': 'Accent selected',
+  Biru: 'Blue',
+  Violet: 'Violet',
+  Hijau: 'Green',
+  'Merah muda': 'Pink',
   'Auto-update': 'Auto-update',
   'Cek update dari GitHub Releases. Installer unsigned — update tetap jalan, cuma SmartScreen awal aja.':
     'Check for updates from GitHub Releases. Installer is unsigned — updates still work, only the initial SmartScreen warning.',
@@ -740,6 +752,23 @@ export function SettingsModal({ settings, gateway, accountCount, accounts, onClo
     }
   }
 
+  const changeTheme = async (theme: 'dark' | 'light'): Promise<void> => {
+    try {
+      await window.musemux.updateSettings({ theme })
+      onToast(L('Tema disimpan'))
+    } catch (err) {
+      onToast(err instanceof Error ? err.message : String(err), 'err')
+    }
+  }
+  const changeAccent = async (accent: 'amber' | 'blue' | 'violet' | 'emerald' | 'rose'): Promise<void> => {
+    try {
+      await window.musemux.updateSettings({ accent })
+      onToast(L('Aksen dipilih'))
+    } catch (err) {
+      onToast(err instanceof Error ? err.message : String(err), 'err')
+    }
+  }
+
   const changeLanguage = async (language: 'id' | 'en'): Promise<void> => {
     try {
       await window.musemux.updateSettings({ language })
@@ -797,6 +826,42 @@ export function SettingsModal({ settings, gateway, accountCount, accounts, onClo
               <span className="settings-note" style={{ margin: 0 }}>
                 {L('Bahasa tampilan app (ID / EN). Default: Indonesia.')}
               </span>
+            </div>
+          </section>
+
+          <section className="settings-section">
+            <h3>{L('Tema & aksen')}</h3>
+            <p className="settings-note">{L('Tema terang atau gelap + warna aksen.')}</p>
+            <div className="settings-row">
+              <select
+                className="input"
+                value={settings.theme === 'light' ? 'light' : 'dark'}
+                onChange={(e) => void changeTheme(e.target.value === 'light' ? 'light' : 'dark')}
+                aria-label={L('Tema')}
+              >
+                <option value="dark">{L('Gelap')}</option>
+                <option value="light">{L('Terang')}</option>
+              </select>
+              <div className="accent-swatches" role="group" aria-label={L('Warna aksen')}>
+                {([
+                  ['amber', '#f5a524', 'Amber'],
+                  ['blue', '#4c8dff', 'Biru'],
+                  ['violet', '#a78bfa', 'Violet'],
+                  ['emerald', '#34d399', 'Hijau'],
+                  ['rose', '#fb7185', 'Merah muda']
+                ] as const).map(([id, color, label]) => (
+                  <button
+                    key={id}
+                    type="button"
+                    className={`accent-dot${(settings.accent ?? 'amber') === id ? ' is-on' : ''}`}
+                    style={{ background: color }}
+                    title={L(label)}
+                    aria-label={L(label)}
+                    aria-pressed={(settings.accent ?? 'amber') === id}
+                    onClick={() => void changeAccent(id)}
+                  />
+                ))}
+              </div>
             </div>
           </section>
 

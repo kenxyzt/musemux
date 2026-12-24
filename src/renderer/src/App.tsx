@@ -48,6 +48,12 @@ export function App() {
   useEffect(() => {
     document.documentElement.lang = uiLang
   }, [uiLang])
+  const uiTheme = state?.settings.theme === 'light' ? 'light' : 'dark'
+  const uiAccent = state?.settings.accent ?? 'amber'
+  useEffect(() => {
+    document.documentElement.dataset.theme = uiTheme
+    document.documentElement.dataset.accent = uiAccent
+  }, [uiTheme, uiAccent])
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState<AccountFilter>('all')
   const [modal, setModal] = useState<ModalState>(null)
@@ -323,6 +329,9 @@ export function App() {
         <main className="main">
           <TopBar
             account={active}
+            accounts={accounts}
+            splitId={state.splitId ?? null}
+            onSplit={(id) => void window.musemux.setSplit(id)}
             totp={totp}
             busy={active ? state.quotaBusy.includes(active.id) : false}
             onNav={onNav}

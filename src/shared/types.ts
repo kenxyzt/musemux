@@ -227,6 +227,9 @@ export interface AlertTestResult {
   error?: string
 }
 
+export type AccentId = 'amber' | 'blue' | 'violet' | 'emerald' | 'rose'
+export type ThemeId = 'dark' | 'light'
+
 export interface PublicSettings {
   defaultProxy: string
   dataDir: string
@@ -241,12 +244,18 @@ export interface PublicSettings {
   tastes: TastePreset[]
   /** bahasa UI: Indonesia (default) atau English */
   language: 'id' | 'en'
+  /** tema UI: gelap (default) atau terang */
+  theme: ThemeId
+  /** warna aksen */
+  accent: AccentId
 }
 
 export interface AppState {
   accounts: PublicAccount[]
   settings: PublicSettings
   activeId: string | null
+  /** akun kedua yang ditampilin di split view (kanan), null = off */
+  splitId: string | null
   overlay: boolean
   quotaBusy: string[]
   quotaAllRunning: boolean

@@ -258,7 +258,9 @@ function publicSettings(): PublicSettings {
     autoQuotaLastAt: st.autoQuotaLastAt ?? null,
     desktopNotifications: st.desktopNotifications !== false,
     tastes: st.tastes ?? [],
-    language: st.language === 'en' ? 'en' : 'id'
+    language: st.language === 'en' ? 'en' : 'id',
+    theme: st.theme === 'light' ? 'light' : 'dark',
+    accent: st.accent ?? 'amber'
   }
 }
 
@@ -267,6 +269,7 @@ function snapshot(): AppState {
     accounts: vault.list().map((acc) => vault.toPublic(acc, views.runtimeOf(acc.id))),
     settings: publicSettings(),
     activeId: views.getActiveId(),
+    splitId: views.getSplitId(),
     overlay: views.isOverlay(),
     quotaBusy: [...quotaBusy],
     quotaAllRunning,
@@ -718,6 +721,13 @@ function registerIpc(): void {
     views.setBounds({ x: bounds.x, y: bounds.y, width: bounds.width, height: bounds.height })
   })
 
+  ipcMain.handle('view:split', async (_e, id: string | null): Promise<string | null> => {
+    const next = typeof id === 'string' && vault.get(id) ? id : null
+    await views.setSplit(next)
+    pushState(true)
+    return views.getSplitId()
+  })
+
   ipcMain.handle('view:overlay', (_e, overlay: boolean): void => {
     views.setOverlay(Boolean(overlay))
   })
@@ -963,7 +973,7 @@ function registerIpc(): void {
     return out
   })
 
-  ipcMain.handle('settings:update', async (_e, patch: { defaultProxy?: string; autoQuotaEnabled?: boolean; autoQuotaHours?: number; desktopNotifications?: boolean; language?: 'id' | 'en' }): Promise<PublicSettings> => {
+  ipcMain.handle('settings:update', async (_e, patch: { defaultProxy?: string; autoQuotaEnabled?: boolean; autoQuotaHours?: number; desktopNotifications?: boolean; language?: 'id' | 'en'; theme?: 'dark' | 'light'; accent?: 'amber' | 'blue' | 'violet' | 'emerald' | 'rose' }): Promise<PublicSettings> => {
     if (patch && typeof patch.defaultProxy === 'string') vault.updateSettings({ defaultProxy: patch.defaultProxy.trim() })
     if (patch && typeof patch.autoQuotaEnabled === 'boolean') vault.updateSettings({ autoQuotaEnabled: patch.autoQuotaEnabled })
     if (patch && patch.autoQuotaHours !== undefined) {
@@ -972,6 +982,8 @@ function registerIpc(): void {
     }
     if (patch && typeof patch.desktopNotifications === 'boolean') vault.updateSettings({ desktopNotifications: patch.desktopNotifications })
     if (patch && (patch.language === 'en' || patch.language === 'id')) vault.updateSettings({ language: patch.language })
+    if (patch && (patch.theme === 'dark' || patch.theme === 'light')) vault.updateSettings({ theme: patch.theme })
+    if (patch && ['amber', 'blue', 'violet', 'emerald', 'rose'].includes(patch.accent as string)) vault.updateSettings({ accent: patch.accent as 'amber' | 'blue' | 'violet' | 'emerald' | 'rose' })
     for (const acc of vault.list()) {
       if ((acc.proxy?.mode ?? 'default') === 'default') await views.reapplyProxy(acc.id)
     }

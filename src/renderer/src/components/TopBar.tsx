@@ -21,11 +21,17 @@ const L = makeT({
   'Ngecek…': 'Checking…',
   'Cek kuota': 'Check quota',
   'Buka halaman kuota': 'Open quota page',
-  'Buka muse.ai/subscriptions di tab ini': 'Open muse.ai/subscriptions in this tab'
+  'Buka muse.ai/subscriptions di tab ini': 'Open muse.ai/subscriptions in this tab',
+  'Split view': 'Split view',
+  'Split: off': 'Split: off',
+  'Tampilkan 2 akun berdampingan': 'Show 2 accounts side by side'
 })
 
 export interface TopBarProps {
   account: PublicAccount | null
+  accounts: PublicAccount[]
+  splitId: string | null
+  onSplit(id: string | null): void
   totp: { code: string; remaining: number } | null
   busy: boolean
   onNav(action: NavAction): void
@@ -34,7 +40,7 @@ export interface TopBarProps {
   onOpenQuotaPage(): void
 }
 
-export function TopBar({ account, totp, busy, onNav, onCopy, onCheckQuota, onOpenQuotaPage }: TopBarProps) {
+export function TopBar({ account, accounts, splitId, onSplit, totp, busy, onNav, onCopy, onCheckQuota, onOpenQuotaPage }: TopBarProps) {
   const rt = account?.runtime
   const pct = account?.quota?.weeklyUsedPct ?? null
 
@@ -135,6 +141,25 @@ export function TopBar({ account, totp, busy, onNav, onCopy, onCheckQuota, onOpe
           </button>
         </div>
       )}
+
+      <label className="split-pick" title={L('Tampilkan 2 akun berdampingan')}>
+        <Icon name="columns" size={13} />
+        <select
+          value={splitId ?? ''}
+          onChange={(e) => onSplit(e.target.value || null)}
+          disabled={!account}
+          aria-label={L('Split view')}
+        >
+          <option value="">{L('Split: off')}</option>
+          {accounts
+            .filter((a) => a.id !== account?.id)
+            .map((a) => (
+              <option key={a.id} value={a.id}>
+                {a.label}
+              </option>
+            ))}
+        </select>
+      </label>
 
       {rt?.loading && <div className="loadbar" aria-hidden="true" />}
     </header>

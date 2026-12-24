@@ -58,6 +58,7 @@ const api: MuseMuxApi = {
 
   selectAccount: (id) => invoke('view:select', id),
   setBounds: (bounds) => invoke('view:bounds', bounds),
+  setSplit: (id) => invoke('view:split', id),
   setOverlay: (overlay) => invoke('view:overlay', overlay),
   nav: (action) => invoke('view:nav', action),
   goTo: (url) => invoke('view:goto', url),

@@ -68,6 +68,10 @@ export interface VaultSettings {
   tastes: TastePreset[]
   /** bahasa UI: Indonesia (default) atau English */
   language: 'id' | 'en'
+  /** tema UI: gelap (default) / terang */
+  theme: 'dark' | 'light'
+  /** warna aksen UI */
+  accent: 'amber' | 'blue' | 'violet' | 'emerald' | 'rose'
 }
 
 function cleanTastes(raw: unknown): TastePreset[] {
@@ -290,6 +294,8 @@ export class Vault {
         desktopNotifications: true,
         tastes: [],
         language: 'id',
+        theme: 'dark',
+        accent: 'amber',
         gateway: { enabled: false, port: 8790, hourlyLimit: 30, minIntervalMs: 4000, queueWaitMs: 15000, keys: [], reuseThread: false, webhookUrl: '', reservePct: 0, usageDaily: [] }
       },
       panelHistory: []
@@ -377,6 +383,8 @@ export class Vault {
           desktopNotifications: raw.settings?.desktopNotifications !== false,
           tastes: cleanTastes(raw.settings?.tastes),
           language: raw.settings?.language === 'en' ? 'en' : 'id',
+          theme: raw.settings?.theme === 'light' ? 'light' : 'dark',
+          accent: (['amber', 'blue', 'violet', 'emerald', 'rose'] as const).includes(raw.settings?.accent as never) ? (raw.settings!.accent as 'amber' | 'blue' | 'violet' | 'emerald' | 'rose') : 'amber',
           windowBounds:
             wb && typeof wb.width === 'number' && typeof wb.height === 'number'
               ? { x: typeof wb.x === 'number' ? wb.x : undefined, y: typeof wb.y === 'number' ? wb.y : undefined, width: wb.width, height: wb.height }
