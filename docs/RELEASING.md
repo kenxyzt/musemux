@@ -29,7 +29,7 @@ A GitHub token is read from the git credential helper (`git credential fill`); t
 - Update `README.md` installer filenames, `docs/ROADMAP.md` and (if needed) `docs/COMPARISON.md`.
 - Add `docs/releases/v<version>.md` with user-facing release notes (English).
 - Run `npx tsc --noEmit -p tsconfig.json`, `npm test`, `node tests/e2e.mjs`.
-- Make sure no secrets/PII slipped into tracked files (`git diff` / grep emails, `D:\Coding`, tokens).
+- Make sure no secrets, personal paths, emails or tokens slipped into tracked files (`git diff` + a quick grep).
 - Commit & push in the private repo, then `npm run release:public` (dry-run first).
 
 ## Notes
