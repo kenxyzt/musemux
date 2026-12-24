@@ -78,17 +78,19 @@ export function BatchModal({
   accounts,
   tastes,
   onClose,
-  onToast
+  onToast,
+  seed
 }: {
   accounts: PublicAccount[]
   tastes: TastePreset[]
   onClose(): void
   onToast(text: string, tone?: 'ok' | 'err'): void
+  seed?: { files: BatchFileInfo[]; prompt: string; tasteId?: string; judge?: boolean } | null
 }) {
   const eligible = accounts.filter((a) => a.runtime.loggedIn && a.allowApi !== false && !a.reservedManual)
-  const [files, setFiles] = useState<BatchFileInfo[]>([])
-  const [prompt, setPrompt] = useState('')
-  const [tasteId, setTasteId] = useState('')
+  const [files, setFiles] = useState<BatchFileInfo[]>(seed?.files ?? [])
+  const [prompt, setPrompt] = useState(seed?.prompt ?? '')
+  const [tasteId, setTasteId] = useState(seed?.tasteId ?? '')
   const [selected, setSelected] = useState<string[]>(() => eligible.slice(0, Math.min(2, eligible.length)).map((a) => a.id))
   const [judge, setJudge] = useState(true)
   const [judgeId, setJudgeId] = useState('')

@@ -309,6 +309,7 @@ function gatewayPublic(): GatewayPublic {
     queueWaitMs: gs.queueWaitMs,
     reservePct: gs.reservePct ?? 0,
     usage24: rt.usage24,
+    requests: rt.requests.slice(0, 30),
     usageDaily: [...(gs.usageDaily ?? [])].sort((a, b) => a.day.localeCompare(b.day)),
     reuseThread: gs.reuseThread === true,
     webhookUrl: gs.webhookUrl ? gs.webhookUrl : null,
@@ -842,7 +843,8 @@ function registerIpc(): void {
       note: null,
       imageCount: images.length,
       source: 'panel',
-      sceneName: null
+      sceneName: null,
+      scenePath: null
     })
     pushState()
     return { ...result, historyId: entry.id, winnerLabel: detected }
@@ -945,7 +947,8 @@ function registerIpc(): void {
             note: null,
             imageCount: 1,
             source: 'batch',
-            sceneName: name
+            sceneName: name,
+            scenePath: filePath
           })
           const scene: BatchSceneResult = { name, path: filePath, result: { ...result, historyId: entry.id, winnerLabel: detected } }
           scenes.push(scene)

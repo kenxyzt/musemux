@@ -2,6 +2,12 @@
 
 All notable changes to MuseMux. Format loosely follows [Keep a Changelog](https://keepachangelog.com/); versions follow the installer releases on [GitHub Releases](https://github.com/kenxyzt/musemux/releases).
 
+## [0.13.0] — 2026-12-24
+### Added
+- **MCP tools+**: `muse_panel` (best-of-N + judge), `muse_groupchat` (round-robin + images), `muse_usage` (key limits/pool/usage/recent requests) alongside `muse_ask`.
+- **Gateway request log**: last 50 requests (time, key label, endpoint chat/groupchat/panel, status, ok, ms) in gateway runtime; latest 10 exposed in `/v1/usage` (`requests`) and `/stats`.
+- **Replay batch**: batch history stores `scenePath`; "Replay batch" button reopens Batch modal prefilled with that image, prompt & taste.
+
 ## [0.12.0] — 2026-12-24
 ### Added
 - **Tray & startup settings**: launch at Windows login (`app.setLoginItemSettings` with `--hidden`), close button hides to tray instead of quitting (real quit via tray menu); tray menu quick actions (Check all quotas, Open Panel, Open Settings) with bilingual labels + `tray:action` IPC.

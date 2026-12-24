@@ -160,3 +160,9 @@ Order = impact ÷ risk. Items that need a real logged-in Muse account are marked
 - [x] **Tray & startup** — settings `launchAtLogin` / `closeToTray` in vault; `setLoginItemSettings` sync at boot + update; window `close` handler hides to tray unless quitting; tray menu adds Cek semua kuota / Buka Panel / Buka Pengaturan (bilingual, rebuild on language change) → `tray:action` IPC consumed by App.
 - [x] **What's new card** — `WhatsNew.tsx` fixed corner card shown once per `appVersion` (localStorage `whatsnew:<version>`), dismiss button.
 - [x] **Compare 2 archives** — HistoryModal compare selection (max 2), side-by-side grid with prompt/answers/judge/winner, close compare.
+
+
+## v0.13.0 — MCP tools+, gateway request log, batch replay
+- [x] **MCP** — tools list now `muse_ask`, `muse_panel`, `muse_groupchat`, `muse_usage`; shared `apiJson`; panel/groupchat/usage formatters; mcp test updated (expects 4 tools).
+- [x] **Gateway request log** — `GatewayRequestLog { at, keyLabel, endpoint, status, ok, ms }`; ring buffer last 50; logged for chat/groupchat/panel POSTs; `runtime().requests` (30) → `GatewayPublic.requests` + `/stats`; `/v1/usage` includes recent 10.
+- [x] **Replay batch** — `PanelHistoryEntry.scenePath` persisted for batch entries; HistoryModal "Replay batch" button → App seeds BatchModal with file/prompt/taste. (Per-scene prompt override belum dikerjain.)

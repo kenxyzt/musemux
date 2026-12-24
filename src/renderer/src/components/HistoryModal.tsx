@@ -55,7 +55,8 @@ const L = makeT({
   'Tutup perbandingan': 'Close compare',
   'Bandingkan 2 arsip': 'Compare 2 archives',
   'Maksimal 2 arsip buat dibandingin': 'Pick at most 2 archives to compare',
-  'Pilih 2 arsip buat dibandingin': 'Pick 2 archives to compare'
+  'Pilih 2 arsip buat dibandingin': 'Pick 2 archives to compare',
+  'Ulangi batch': 'Replay batch'
 })
 
 function cleanErr(err: unknown): string {
@@ -81,7 +82,7 @@ function entryMarkdown(e: PanelHistoryEntry): string {
 }
 
 /** Riwayat Panel + pemenang manual + leaderboard akun. */
-export function HistoryModal({ onClose, onToast }: { onClose(): void; onToast(text: string, tone?: 'ok' | 'err'): void }) {
+export function HistoryModal({ onClose, onToast, onReplay }: { onClose(): void; onToast(text: string, tone?: 'ok' | 'err'): void; onReplay?(seed: { name: string; path: string; prompt: string; tasteName?: string | null }): void }) {
   const [entries, setEntries] = useState<PanelHistoryEntry[] | null>(null)
   const [openId, setOpenId] = useState<string | null>(null)
   const [armedId, setArmedId] = useState<string | null>(null)
@@ -333,6 +334,16 @@ export function HistoryModal({ onClose, onToast }: { onClose(): void; onToast(te
                       {e.winnerLabel && <span className="hentry-chip is-win">★ {L('Pemenang: {label}', { label: e.winnerLabel })}</span>}
                     </div>
                     <div className="hentry-actions">
+                      {onReplay && e.scenePath && (
+                        <button
+                          type="button"
+                          className="btn btn-ghost btn-sm"
+                          onClick={() => onReplay({ name: e.sceneName || e.scenePath!.split(/[\\/]/).pop() || 'scene', path: e.scenePath!, prompt: e.prompt, tasteName: e.tasteName })}
+                          title={L('Ulangi batch')}
+                        >
+                          <Icon name="refresh-cw" size={11} /> {L('Ulangi batch')}
+                        </button>
+                      )}
                       <button
                         type="button"
                         className={`btn btn-ghost btn-sm hentry-cmp${compareIds.includes(e.id) ? ' is-on' : ''}`}

@@ -179,6 +179,15 @@ export interface GatewayAccountState {
   requests: number
 }
 
+export interface GatewayRequestLog {
+  at: number
+  keyLabel: string
+  endpoint: string
+  status: number
+  ok: boolean
+  ms: number
+}
+
 export interface GatewayPublic {
   enabled: boolean
   running: boolean
@@ -203,6 +212,8 @@ export interface GatewayPublic {
   usage24: number[]
   /** total request gateway per hari lokal (persisten di vault, buat grafik 7/30 hari) */
   usageDaily: Array<{ day: string; count: number }>
+  /** 30 log request gateway terakhir (runtime) */
+  requests: GatewayRequestLog[]
   /** true = 1 thread Muse per akun dipakai ulang (default false = thread baru tiap request) */
   reuseThread: boolean
   /** webhook alert (Discord/Slack/generic); null = nggak diset */
@@ -397,6 +408,8 @@ export interface PanelHistoryEntry {
   imageCount?: number
   source?: 'panel' | 'batch'
   sceneName?: string | null
+  /** path file gambar asli (batch) buat replay */
+  scenePath?: string | null
 }
 
 export interface BatchFileInfo {

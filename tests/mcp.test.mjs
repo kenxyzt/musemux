@@ -106,7 +106,11 @@ test('mcp: initialize → tools/list → tools/call muse_ask lewat gateway', asy
     s.notify('notifications/initialized')
 
     const list = await s.request('tools/list', {})
-    assert.equal(list.result.tools.length, 1)
+    assert.equal(list.result.tools.length, 4)
+    assert.deepEqual(
+      list.result.tools.map((t) => t.name),
+      ['muse_ask', 'muse_panel', 'muse_groupchat', 'muse_usage']
+    )
     assert.equal(list.result.tools[0].name, 'muse_ask')
     assert.deepEqual(list.result.tools[0].inputSchema.required, ['prompt'])
 

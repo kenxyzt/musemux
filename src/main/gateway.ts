@@ -3,6 +3,7 @@ import { createServer, type IncomingMessage, type Server, type ServerResponse } 
 import type {
   GatewayAccountState,
   GatewayEvent,
+  GatewayRequestLog,
   GroupChatFinal,
   GroupChatResult,
   GroupChatStartInput,
@@ -135,6 +136,8 @@ export interface GatewayRuntime {
   keys: Record<string, { hour: number; day: number }>
   /** jumlah request sukses lewat key per jam, 24 bucket (paling lama → jam ini; runtime) */
   usage24: number[]
+  /** 30 log request terakhir */
+  requests: GatewayRequestLog[]
 }
 
 interface KeyState {
@@ -211,6 +214,7 @@ export class ApiGateway {
   private onKeyUsed?: (keyId: string) => void
   private onKeyLimited?: (info: { keyId: string; label: string; kind: 'hourly' | 'daily'; retryAfterSec: number }) => void
   private streamCommitMs: number
+  private recentRequests: GatewayRequestLog[] = []
 
   private server: Server | null = null
   private running = false
@@ -250,6 +254,11 @@ export class ApiGateway {
     this.cfg = { ...this.cfg, ...patch }
   }
 
+  private noteRequest(keyLabel: string, endpoint: string, status: number, ms: number): void {
+    this.recentRequests.unshift({ at: Date.now(), keyLabel, endpoint, status, ok: status >= 200 && status < 400, ms: Math.max(0, Math.round(ms)) })
+    if (this.recentRequests.length > 50) this.recentRequests.length = 50
+  }
+
   runtime(): GatewayRuntime {
     const accounts: Record<string, GatewayAccountState> = {}
     const now = Date.now()
@@ -277,7 +286,8 @@ export class ApiGateway {
       recent: this.recent.slice(0, MAX_RECENT),
       accounts,
       keys: keysUsage,
-      usage24
+      usage24,
+      requests: this.recentRequests.slice(0, 30)
     }
   }
 
@@ -391,7 +401,8 @@ export class ApiGateway {
             accountsLoggedIn: list.filter((a) => a.loggedIn).length,
             accountsAllowed: list.filter((a) => a.loggedIn && a.allowApi).length
           },
-          usage24: rt.usage24
+          usage24: rt.usage24,
+          requests: rt.requests.slice(0, 10)
         },
         CORS
       )
@@ -423,17 +434,23 @@ export class ApiGateway {
     }
 
     if (req.method === 'POST' && (path === '/v1/chat/completions' || path === '/chat/completions')) {
+      const started = Date.now()
       await this.chatCompletions(req, res, t0, key)
+      this.noteRequest(key.label, 'chat', res.statusCode, Date.now() - started)
       return
     }
 
     if (req.method === 'POST' && (path === '/v1/groupchat' || path === '/groupchat')) {
+      const started = Date.now()
       await this.groupChatHttp(req, res, key)
+      this.noteRequest(key.label, 'groupchat', res.statusCode, Date.now() - started)
       return
     }
 
     if (req.method === 'POST' && (path === '/v1/panel' || path === '/panel')) {
+      const started = Date.now()
       await this.panelHttp(req, res, key)
+      this.noteRequest(key.label, 'panel', res.statusCode, Date.now() - started)
       return
     }
 

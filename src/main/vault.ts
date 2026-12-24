@@ -217,7 +217,8 @@ function cleanPanelHistory(raw: unknown): PanelHistoryEntry[] {
       note: typeof e.note === 'string' && e.note ? e.note.slice(0, 1000) : null,
       imageCount: Number.isFinite(Number(e.imageCount)) ? Math.max(0, Math.floor(Number(e.imageCount))) : 0,
       source: e.source === 'batch' ? 'batch' : 'panel',
-      sceneName: typeof e.sceneName === 'string' ? e.sceneName.slice(0, 200) : null
+      sceneName: typeof e.sceneName === 'string' ? e.sceneName.slice(0, 200) : null,
+      scenePath: typeof e.scenePath === 'string' ? e.scenePath.slice(0, 1000) : null
     })
     if (out.length >= 100) break
   }

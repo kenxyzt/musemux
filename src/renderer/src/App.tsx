@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import type { AccountInput, AppState, CopyResult, NavAction, PublicAccount, QuotaCheckResult } from '../../shared/types'
 import { AccountModal } from './components/AccountModal'
 import { BatchModal } from './components/BatchModal'
+import type { BatchFileInfo } from '../../shared/types'
 import { EmptyState } from './components/EmptyState'
 import { GroupChatModal } from './components/GroupChatModal'
 import { Onboarding } from './components/Onboarding'
@@ -63,6 +64,7 @@ export function App() {
   const [groupOpen, setGroupOpen] = useState(false)
   const [panelOpen, setPanelOpen] = useState(false)
   const [batchOpen, setBatchOpen] = useState(false)
+  const [batchSeed, setBatchSeed] = useState<{ files: BatchFileInfo[]; prompt: string; tasteId?: string; judge?: boolean } | null>(null)
   const [historyOpen, setHistoryOpen] = useState(false)
   const [shortcutsOpen, setShortcutsOpen] = useState(false)
   const [paletteOpen, setPaletteOpen] = useState(false)
@@ -474,9 +476,31 @@ export function App() {
         />
       )}
 
-      {batchOpen && <BatchModal accounts={accounts} tastes={state.settings.tastes} onClose={() => setBatchOpen(false)} onToast={toast} />}
+      {batchOpen && (
+        <BatchModal
+          accounts={accounts}
+          tastes={state.settings.tastes}
+          seed={batchSeed}
+          onClose={() => {
+            setBatchOpen(false)
+            setBatchSeed(null)
+          }}
+          onToast={toast}
+        />
+      )}
 
-      {historyOpen && <HistoryModal onClose={() => setHistoryOpen(false)} onToast={toast} />}
+      {historyOpen && (
+        <HistoryModal
+          onClose={() => setHistoryOpen(false)}
+          onToast={toast}
+          onReplay={(s) => {
+            const tid = state.settings.tastes.find((t) => t.name === s.tasteName)?.id ?? ''
+            setHistoryOpen(false)
+            setBatchSeed({ files: [{ name: s.name, path: s.path, size: 0 }], prompt: s.prompt, tasteId: tid, judge: true })
+            setBatchOpen(true)
+          }}
+        />
+      )}
 
       {shortcutsOpen && <ShortcutsModal onClose={() => setShortcutsOpen(false)} />}
 

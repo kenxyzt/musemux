@@ -18,7 +18,7 @@ const KEY = (process.env.MUSEMUX_KEY || process.env.MUSEHUB_KEY || '').trim()
 const MODEL = process.env.MUSEMUX_MODEL || process.env.MUSEHUB_MODEL || 'muse'
 const timeoutEnv = Number(process.env.MUSEMUX_TIMEOUT_MS || process.env.MUSEHUB_TIMEOUT_MS)
 const TIMEOUT_MS = timeoutEnv > 0 ? timeoutEnv : 180000
-const VERSION = '0.12.0'
+const VERSION = '0.13.0'
 const DEFAULT_PROTOCOL = '2024-11-05'
 
 function send(obj) {
@@ -51,6 +51,44 @@ const TOOLS = [
       },
       required: ['prompt']
     }
+  },
+  {
+    name: 'muse_panel',
+    description: 'Panel Best-of-N: kirim 1 prompt (+ gambar opsional) ke beberapa akun Muse sekaligus, jawaban ditampilin berdampingan; opsional minta 1 akun Juri nilai semuanya.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        prompt: { type: 'string', description: 'Prompt buat semua akun' },
+        system: { type: 'string', description: 'Opsional: instruksi sistem' },
+        images: { type: 'array', items: { type: 'string' }, description: 'Opsional: maks 4 URL/data URL gambar' },
+        accounts: { type: 'array', items: { type: 'string' }, description: 'Opsional: id/label akun (maks 4; kosong = otomatis)' },
+        taste: { type: 'string', description: 'Opsional: nama taste preset' },
+        judge: { type: 'boolean', description: 'true = minta 1 akun juri menilai jawaban' },
+        judgeAccount: { type: 'string', description: 'Opsional: id/label akun juri' }
+      },
+      required: ['prompt']
+    }
+  },
+  {
+    name: 'muse_groupchat',
+    description: 'Ruang Grup: diskusi bergiliran (round-robin) antar 1–6 akun Muse tentang satu topik; opsional dengan gambar & rangkuman akhir.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        topic: { type: 'string', description: 'Topik diskusi' },
+        accounts: { type: 'array', items: { type: 'string' }, description: 'Opsional: id/label akun peserta (maks 6)' },
+        rounds: { type: 'number', description: 'Opsional: jumlah putaran 1–4 (default 1)' },
+        summarize: { type: 'boolean', description: 'Opsional: minta rangkuman akhir (default true)' },
+        system: { type: 'string', description: 'Opsional: instruksi sistem' },
+        images: { type: 'array', items: { type: 'string' }, description: 'Opsional: maks 4 gambar' }
+      },
+      required: ['topic']
+    }
+  },
+  {
+    name: 'muse_usage',
+    description: 'Info kuota key ini (limit per jam/hari, sisa, pool akun) + 24 jam usage + log request gateway terakhir.',
+    inputSchema: { type: 'object', properties: {} }
   }
 ]
 
@@ -90,6 +128,56 @@ async function ask(args) {
   return content
 }
 
+async function apiJson(path, body) {
+  if (!KEY) throw new Error('MUSEMUX_KEY belum diset di environment MCP server ini')
+  const res = await fetch(`${BASE}${path}`, {
+    method: body ? 'POST' : 'GET',
+    headers: { Authorization: `Bearer ${KEY}`, ...(body ? { 'Content-Type': 'application/json' } : {}) },
+    body: body ? JSON.stringify(body) : undefined,
+    signal: AbortSignal.timeout(TIMEOUT_MS)
+  })
+  const text = await res.text()
+  let data = null
+  try {
+    data = JSON.parse(text)
+  } catch {
+    /* bukan JSON */
+  }
+  if (!res.ok) throw new Error(`gateway ${res.status} ${data?.error?.code || ''}: ${data?.error?.message || text.slice(0, 240)}`)
+  return data
+}
+
+async function panel(args) {
+  const prompt = typeof args?.prompt === 'string' ? args.prompt.trim() : ''
+  if (!prompt) throw new Error('prompt kosong')
+  const messages = []
+  if (typeof args?.system === 'string' && args.system.trim()) messages.push({ role: 'system', content: args.system })
+  const images = Array.isArray(args?.images) ? args.images.filter((u) => typeof u === 'string' && u.trim()).slice(0, 4) : []
+  messages.push({ role: 'user', content: images.length ? [{ type: 'text', text: prompt }, ...images.map((url) => ({ type: 'image_url', image_url: { url } }))] : prompt })
+  const body = { messages }
+  if (Array.isArray(args?.accounts) && args.accounts.length) body.accounts = args.accounts
+  if (typeof args?.taste === 'string' && args.taste.trim()) body.taste = args.taste.trim()
+  if (args?.judge === true) body.judge = true
+  if (typeof args?.judgeAccount === 'string' && args.judgeAccount.trim()) body.judgeAccount = args.judgeAccount.trim()
+  return apiJson('/panel', body)
+}
+
+async function groupchat(args) {
+  const topic = typeof args?.topic === 'string' ? args.topic.trim() : ''
+  if (!topic) throw new Error('topic kosong')
+  const body = { topic }
+  if (Array.isArray(args?.accounts) && args.accounts.length) body.accounts = args.accounts
+  if (args?.rounds != null) body.rounds = Number(args.rounds)
+  if (typeof args?.summarize === 'boolean') body.summarize = args.summarize
+  if (typeof args?.system === 'string' && args.system.trim()) body.system = args.system
+  if (Array.isArray(args?.images) && args.images.length) body.images = args.images.slice(0, 4)
+  return apiJson('/groupchat', body)
+}
+
+async function usage() {
+  return apiJson('/usage')
+}
+
 async function handle(msg) {
   const { id, method, params } = msg || {}
   if (method === 'initialize') {
@@ -115,12 +203,17 @@ async function handle(msg) {
   }
   if (method === 'tools/call') {
     const name = params?.name
-    if (name !== 'muse_ask') {
-      send({ jsonrpc: '2.0', id, result: { content: [{ type: 'text', text: `Tool nggak dikenal: ${String(name)}` }], isError: true } })
-      return
-    }
+    const args = params?.arguments ?? {}
     try {
-      const textAnswer = await ask(params?.arguments ?? {})
+      let textAnswer = ''
+      if (name === 'muse_ask') textAnswer = await ask(args)
+      else if (name === 'muse_panel') textAnswer = JSON.stringify(await panel(args), null, 2)
+      else if (name === 'muse_groupchat') textAnswer = JSON.stringify(await groupchat(args), null, 2)
+      else if (name === 'muse_usage') textAnswer = JSON.stringify(await usage(), null, 2)
+      else {
+        send({ jsonrpc: '2.0', id, result: { content: [{ type: 'text', text: `Tool nggak dikenal: ${String(name)}` }], isError: true } })
+        return
+      }
       send({ jsonrpc: '2.0', id, result: { content: [{ type: 'text', text: textAnswer }] } })
     } catch (err) {
       send({
