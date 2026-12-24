@@ -106,3 +106,12 @@ Order = impact ÷ risk. Items that need a real logged-in Muse account are marked
 ## v0.6.1 — Bilingual main errors + Muse-designed app logo
 - [x] **Main-process error translation** — `src/shared/errorL10n.ts` (exact dictionary + regex patterns for dynamic messages: account names, limits, byte sizes, judge, batch, vault, import/export, relogin); preload `invoke` wrapper strips/keeps IPC prefix and translates both rejected errors and `{ ok:false, error }` results only when `uiLang === 'en'`; main pushes `uiLang` alongside every `state` push.
 - [x] **New app icon & logomark — “M Three Panels”**, designed by **Muse** via the live MuseMux gateway: charcoal tile, two amber panels + cream chevron forming an M, amber hub dot. `build/icon.svg` (source) → `scripts/make-icon.mjs` renders `build/icon.ico` (16–256), `build/icon.png`, `docs/logo.png`; `src/renderer/src/components/Logo.tsx` replaces the old diamond in the titlebar; README shows the logo + credit.
+
+
+## v0.7.0 — Tailscale wizard, auto-winner, history search/favorites/notes, community
+- [x] **Tailscale wizard** (Settings section): IPC `tailscale:status` / `tailscale:serve` runs `tailscale status --json` + `tailscale serve status --json` and `tailscale serve --bg http://127.0.0.1:<gatewayPort>` (fallback `--bg <port>`), shows Running state, tailnet IP/DNS, one-click Enable + copy `https://<dns>/v1`. Gateway keeps listening on 127.0.0.1 only. Verified live: installed=true, running=true, DNS/IP detected.
+- [x] **Auto-winner from Judge verdict** — `src/shared/winner.ts` `detectWinner(text, labels)` parses “Pemenang: Jawaban N (label)” / “Winner: …” (label match, answer index, fallback near keyword); Panel & Batch history entries store it automatically, `PanelResult.winnerLabel` returned to the UI; manual pick/unpick still overrides.
+- [x] **Panel history+** — search box (prompt/scene/taste/account/note/winner), filter All / Favorites / Has winner, favorite star toggle, per-entry note saved in vault. IPC `panelHistory:update`; vault `updatePanelHistory`; fields `favorite`/`note` persisted & validated (max 1000 chars).
+- [x] **Bilingual OS notification titles** — `NOTIF_TITLES_EN` used by `raiseAlert` when UI language = en.
+- [x] **Community files** — `CHANGELOG.md`, `SECURITY.md`, `CONTRIBUTING.md`, `.github/ISSUE_TEMPLATE/{bug_report,feature_request}.yml`; README links + 0.7.0 installer refs.
+- [ ] Still open (bigger/risk): auto-update, light theme + accent picker, split view, cross-platform, concurrency>1/fingerprint.

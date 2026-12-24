@@ -101,6 +101,9 @@ const api: MuseMuxApi = {
   panelHistoryList: () => invoke('panelHistory:list'),
   panelHistoryWinner: (entryId, winnerLabel) => invoke('panelHistory:winner', entryId, winnerLabel),
   panelHistoryDelete: (entryId) => invoke('panelHistory:delete', entryId),
+  panelHistoryUpdate: (entryId, patch) => invoke('panelHistory:update', entryId, patch),
+  tailscaleStatus: () => invoke('tailscale:status'),
+  tailscaleServe: (port) => invoke('tailscale:serve', port),
   onPalette: (cb) => {
     const listener = (): void => cb()
     ipcRenderer.on('palette', listener)

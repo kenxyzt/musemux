@@ -1,11 +1,22 @@
 import { useEffect, useMemo, useState } from 'react'
-import type { GatewayPublic, PublicAccount, PublicSettings } from '../../../shared/types'
+import type { GatewayPublic, PublicAccount, PublicSettings, TailscaleStatus } from '../../../shared/types'
 import { timeAgo } from '../lib'
 import { makeT } from '../i18n'
 import { Icon } from './icons'
 
 // Kamus EN untuk SettingsModal — kunci = frase ID sumber, nilai = terjemahan Inggris.
 const EN: Record<string, string> = {
+  'Tailscale (akses bot dari luar)': 'Tailscale (bot access from outside)',
+  'Biar bot di VPS/server lain bisa manggil gateway ini via HTTPS tailnet — klik Aktifkan, nanti URL-nya muncul. Gateway tetap bind ke 127.0.0.1.':
+    'Let bots on a VPS/other server call this gateway over tailnet HTTPS — click Enable and the URL appears. The gateway still binds to 127.0.0.1.',
+  'Tailscale belum keinstall / belum ada di PATH.': 'Tailscale is not installed / not on PATH.',
+  'Tailscale belum login / belum Running.': 'Tailscale is not logged in / not Running.',
+  'Cek ulang': 'Refresh',
+  'Aktifkan Tailscale serve': 'Enable Tailscale serve',
+  'Tailscale serve aktif': 'Tailscale serve enabled',
+  'URL publik (tailnet)': 'Public URL (tailnet)',
+  'Disalin': 'Copied',
+  'Gateway di-serve ke {url}': 'Gateway served at {url}',
   // helper cookie
   'udah expiry': 'already expired',
   '~{d} hari {h} jam lagi': '~{d}d {h}h left',
@@ -247,6 +258,46 @@ export function SettingsModal({ settings, gateway, accountCount, accounts, onClo
   const [autoHours, setAutoHours] = useState(String(settings.autoQuotaHours))
   const [notifOn, setNotifOn] = useState(settings.desktopNotifications)
   const [autoBusy, setAutoBusy] = useState(false)
+  const [tsStatus, setTsStatus] = useState<TailscaleStatus | null>(null)
+  const [tsBusy, setTsBusy] = useState(false)
+
+  useEffect(() => {
+    let alive = true
+    window.musemux
+      .tailscaleStatus()
+      .then((st) => {
+        if (alive) setTsStatus(st)
+      })
+      .catch(() => {})
+    return () => {
+      alive = false
+    }
+  }, [])
+
+  const refreshTs = async (): Promise<void> => {
+    setTsBusy(true)
+    try {
+      setTsStatus(await window.musemux.tailscaleStatus())
+    } catch (err) {
+      onToast(err instanceof Error ? err.message : String(err), 'err')
+    } finally {
+      setTsBusy(false)
+    }
+  }
+
+  const serveTs = async (): Promise<void> => {
+    setTsBusy(true)
+    try {
+      const st = await window.musemux.tailscaleServe(gateway.port)
+      setTsStatus(st)
+      if (st.error) onToast(st.error, 'err')
+      else if (st.served) onToast(L('Gateway di-serve ke {url}', { url: st.serveUrl || 'tailnet' }))
+    } catch (err) {
+      onToast(err instanceof Error ? err.message : String(err), 'err')
+    } finally {
+      setTsBusy(false)
+    }
+  }
   const [newKeyLabel, setNewKeyLabel] = useState('')
   const [newKeyLimit, setNewKeyLimit] = useState('0')
   const [keyLimitDraft, setKeyLimitDraft] = useState<Record<string, string>>({})
@@ -967,6 +1018,45 @@ export function SettingsModal({ settings, gateway, accountCount, accounts, onClo
             <p className="settings-note">
               {L('Alert dikirim ke webhook (Discord/Slack/generic): akun logout, kuota ≥ 90%, akun kena cooldown 30 mnt. Dedepe 5–30 mnt per event.')}
             </p>
+          </section>
+
+          <section className="settings-section">
+            <h3>{L('Tailscale (akses bot dari luar)')}</h3>
+            <p className="settings-note">
+              {L('Biar bot di VPS/server lain bisa manggil gateway ini via HTTPS tailnet — klik Aktifkan, nanti URL-nya muncul. Gateway tetap bind ke 127.0.0.1.')}
+            </p>
+            {tsStatus && !tsStatus.installed && <p className="settings-note">{tsStatus.error ?? L('Tailscale belum keinstall / belum ada di PATH.')}</p>}
+            {tsStatus?.installed && (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                <div className="settings-note">
+                  {tsStatus.running ? (
+                    <>
+                      <strong>{tsStatus.state}</strong> · {tsStatus.ip || '—'} {tsStatus.dnsName ? `· ${tsStatus.dnsName}` : ''}
+                    </>
+                  ) : (
+                    L('Tailscale belum login / belum Running.')
+                  )}
+                </div>
+                {tsStatus.running && tsStatus.serveUrl && (
+                  <div style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
+                    <span className="field-label" style={{ margin: 0 }}>{L('URL publik (tailnet)')}</span>
+                    <code>{tsStatus.serveUrl}/v1</code>
+                    <button type="button" className="btn btn-ghost btn-sm" onClick={() => void window.musemux.copyText(`${tsStatus.serveUrl}/v1`).then(() => onToast(L('Disalin')))}>
+                      {L('Salin')}
+                    </button>
+                    <span className="settings-note" style={{ margin: 0 }}>{tsStatus.served ? '✓ served' : ''}</span>
+                  </div>
+                )}
+                <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                  <button type="button" className="btn btn-ghost btn-sm" onClick={() => void refreshTs()} disabled={tsBusy}>
+                    {L('Cek ulang')}
+                  </button>
+                  <button type="button" className="btn btn-primary btn-sm" onClick={() => void serveTs()} disabled={tsBusy || !tsStatus.running}>
+                    {L('Aktifkan Tailscale serve')}
+                  </button>
+                </div>
+              </div>
+            )}
           </section>
 
           <section className="settings-section">

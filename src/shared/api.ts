@@ -20,6 +20,7 @@ import type {
   PanelHistoryEntry,
   PanelResult,
   PanelRunInput,
+  TailscaleStatus,
   ProxyTestResult,
   PublicAccount,
   PublicSettings,
@@ -75,6 +76,7 @@ export interface MuseMuxApi {
   panelHistoryList(): Promise<PanelHistoryEntry[]>
   panelHistoryWinner(entryId: string, winnerLabel: string | null): Promise<PanelHistoryEntry[]>
   panelHistoryDelete(entryId: string): Promise<PanelHistoryEntry[]>
+  panelHistoryUpdate(entryId: string, patch: { favorite?: boolean; note?: string | null }): Promise<PanelHistoryEntry[]>
 
   /** preset taste (system prompt bernama) */
   tasteSave(input: TasteInput): Promise<PublicSettings>
@@ -103,4 +105,8 @@ export interface MuseMuxApi {
   gatewayUpdate(patch: GatewayUpdatePatch): Promise<GatewayPublic>
   gatewayClearThreads(): Promise<{ cleared: number }>
   alertsTest(): Promise<AlertTestResult>
+
+  /** Wizard Tailscale: status & aktifkan serve gateway ke tailnet. */
+  tailscaleStatus(): Promise<TailscaleStatus>
+  tailscaleServe(port?: number): Promise<TailscaleStatus>
 }

@@ -340,6 +340,19 @@ export interface PanelResult {
   ms: number
   /** id arsip Panel (diisi untuk run dari app; HTTP tidak) */
   historyId?: string
+  /** pemenang terdeteksi otomatis dari jawaban Juri (kalau ada) */
+  winnerLabel?: string | null
+}
+
+export interface TailscaleStatus {
+  installed: boolean
+  running: boolean
+  state: string
+  dnsName: string
+  ip: string
+  serveUrl: string
+  served: boolean
+  error?: string
 }
 
 /** Satu arsip hasil Panel / Batch yang tersimpan di vault. */
@@ -351,8 +364,10 @@ export interface PanelHistoryEntry {
   accounts: string[]
   answers: PanelAnswer[]
   judge?: PanelAnswer
-  /** label akun yang ditandai pemenang manual */
+  /** label akun pemenang (auto dari Juri atau ditandai manual) */
   winnerLabel?: string | null
+  favorite?: boolean
+  note?: string | null
   imageCount?: number
   source?: 'panel' | 'batch'
   sceneName?: string | null

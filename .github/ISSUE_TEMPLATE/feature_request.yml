@@ -1,0 +1,27 @@
+name: Feature request
+description: Suggest an idea or improvement for MuseMux
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem would this solve?
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: Proposed solution / workflow
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      multiple: true
+      options: [UI/UX, Gateway API, Panel / Batch, Group Chat, Quota / Health, Vault / Proxy / TOTP, MCP / bot integration, Docs]
+  - type: checkboxes
+    id: safety
+    attributes:
+      label: Account safety
+      options:
+        - label: This keeps sequential (safe) per-account usage by default
+          required: true

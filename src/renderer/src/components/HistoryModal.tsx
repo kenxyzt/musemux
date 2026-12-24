@@ -39,7 +39,18 @@ const L = makeT({
   'Taste: {name}': 'Taste: {name}',
   'Gambar: {n}': 'Images: {n}',
   'Scene: {name}': 'Scene: {name}',
-  '(tanpa teks)': '(no text)'
+  '(tanpa teks)': '(no text)',
+  'Cari prompt, scene, taste, akun…': 'Search prompt, scene, taste, account…',
+  Cari: 'Search',
+  Semua: 'All',
+  Favorit: 'Favorites',
+  'Ada pemenang': 'Has winner',
+  'Nggak ada yang cocok': 'No matches',
+  'Catatan (opsional)': 'Note (optional)',
+  'Catatan disimpan': 'Note saved',
+  'Ditandai favorit': 'Marked favorite',
+  'Dihapus dari favorit': 'Removed from favorites',
+  'Tandai favorit': 'Toggle favorite'
 })
 
 function cleanErr(err: unknown): string {
@@ -49,6 +60,7 @@ function cleanErr(err: unknown): string {
 
 function entryMarkdown(e: PanelHistoryEntry): string {
   const lang = document.documentElement.lang === 'en' ? 'en-US' : 'id-ID'
+
   const lines = [`# Panel — MuseMux`, '', `_${new Date(e.at).toLocaleString(lang)}_`, '', `**${L('Prompt: {text}', { text: e.prompt })}**`, '']
   if (e.tasteName) lines.push(L('Taste: {name}', { name: e.tasteName }), '')
   if (e.sceneName) lines.push(L('Scene: {name}', { name: e.sceneName }), '')
@@ -69,6 +81,31 @@ export function HistoryModal({ onClose, onToast }: { onClose(): void; onToast(te
   const [openId, setOpenId] = useState<string | null>(null)
   const [armedId, setArmedId] = useState<string | null>(null)
   const [busyId, setBusyId] = useState<string | null>(null)
+  const [q, setQ] = useState('')
+  const [filter, setFilter] = useState<'all' | 'fav' | 'win'>('all')
+
+  const filtered = useMemo(() => {
+    const needle = q.trim().toLowerCase()
+    return (entries ?? []).filter((e) => {
+      if (filter === 'fav' && !e.favorite) return false
+      if (filter === 'win' && !e.winnerLabel) return false
+      if (!needle) return true
+      const hay = [e.prompt, e.sceneName ?? '', e.tasteName ?? '', e.winnerLabel ?? '', e.note ?? '', ...e.answers.map((a) => a.label)].join(' ').toLowerCase()
+      return hay.includes(needle)
+    })
+  }, [entries, q, filter])
+
+  const updateEntry = async (id: string, patch: { favorite?: boolean; note?: string | null }, okMsg: string): Promise<void> => {
+    setBusyId(id)
+    try {
+      setEntries(await window.musemux.panelHistoryUpdate(id, patch))
+      onToast(okMsg)
+    } catch (err) {
+      onToast(cleanErr(err), 'err')
+    } finally {
+      setBusyId(null)
+    }
+  }
 
   useEffect(() => {
     let alive = true
@@ -200,6 +237,23 @@ export function HistoryModal({ onClose, onToast }: { onClose(): void; onToast(te
 
           <section className="hlist" aria-label={L('Arsip ({n})', { n: entries?.length ?? 0 })}>
             <div className="hlist-head">{L('Arsip ({n})', { n: entries?.length ?? 0 })}</div>
+            <div className="htools">
+              <div className="hsearch">
+                <Icon name="search" size={13} />
+                <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={L('Cari prompt, scene, taste, akun…')} aria-label={L('Cari')} />
+              </div>
+              <div className="hfilters">
+                {([
+                  ['all', L('Semua')],
+                  ['fav', L('Favorit')],
+                  ['win', L('Ada pemenang')]
+                ] as const).map(([k, label]) => (
+                  <button key={k} type="button" className={`hfilter${filter === k ? ' is-on' : ''}`} onClick={() => setFilter(k)}>
+                    {label}
+                  </button>
+                ))}
+              </div>
+            </div>
             {entries === null && <p className="gmodal-hint">{L('Memuat riwayat…')}</p>}
             {entries !== null && entries.length === 0 && (
               <div className="gempty">
@@ -210,7 +264,8 @@ export function HistoryModal({ onClose, onToast }: { onClose(): void; onToast(te
                 <p>{L('Jalankan Panel atau Batch — hasilnya otomatis tersimpan di sini, bisa dibuka lagi, diexport, dan dinilai.')}</p>
               </div>
             )}
-            {entries?.map((e) => {
+            {entries !== null && entries.length > 0 && filtered.length === 0 && <p className="gmodal-hint">{L('Nggak ada yang cocok')}</p>}
+            {filtered.map((e) => {
               const open = openId === e.id
               return (
                 <article className={`hentry${open ? ' is-open' : ''}`} key={e.id}>
@@ -223,6 +278,16 @@ export function HistoryModal({ onClose, onToast }: { onClose(): void; onToast(te
                       {e.winnerLabel && <span className="hentry-chip is-win">★ {L('Pemenang: {label}', { label: e.winnerLabel })}</span>}
                     </div>
                     <div className="hentry-actions">
+                      <button
+                        type="button"
+                        className={`btn btn-ghost btn-sm hentry-star${e.favorite ? ' is-on' : ''}`}
+                        disabled={busyId === e.id}
+                        title={L('Tandai favorit')}
+                        aria-label={L('Tandai favorit')}
+                        onClick={() => void updateEntry(e.id, { favorite: !e.favorite }, e.favorite ? L('Dihapus dari favorit') : L('Ditandai favorit'))}
+                      >
+                        {e.favorite ? '★' : '☆'}
+                      </button>
                       <button type="button" className="btn btn-ghost btn-sm" onClick={() => setOpenId(open ? null : e.id)}>
                         {open ? L('Sembunyikan') : L('Lihat')}
                       </button>
@@ -244,6 +309,19 @@ export function HistoryModal({ onClose, onToast }: { onClose(): void; onToast(te
                   <p className="hentry-prompt">{e.prompt}</p>
                   {open && (
                     <div className="hentry-body">
+                      <input
+                        key={`${e.id}:${e.note ?? ''}`}
+                        className="input hentry-note"
+                        defaultValue={e.note ?? ''}
+                        placeholder={L('Catatan (opsional)')}
+                        onBlur={(ev) => {
+                          const v = ev.target.value.trim()
+                          if (v !== (e.note ?? '')) void updateEntry(e.id, { note: v || null }, L('Catatan disimpan'))
+                        }}
+                        onKeyDown={(ev) => {
+                          if (ev.key === 'Enter') (ev.target as HTMLInputElement).blur()
+                        }}
+                      />
                       <div className="panswers">
                         {e.answers.map((a) => {
                           const isWin = e.winnerLabel === a.label

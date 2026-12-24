@@ -1,0 +1,30 @@
+# Changelog
+
+All notable changes to MuseMux. Format loosely follows [Keep a Changelog](https://keepachangelog.com/); versions follow the installer releases on [GitHub Releases](https://github.com/kenxyzt/musemux/releases).
+
+## [0.7.0] — 2026-12-24
+### Added
+- **Tailscale wizard** in Settings: detects `tailscale` status, shows tailnet IP/DNS name, one-click `tailscale serve --bg` for the gateway port, copies the `https://…ts.net/v1` URL for remote bots.
+- **Auto-winner detection**: the Judge verdict (`Pemenang: Jawaban N (label)` / `Winner: …`) is parsed automatically when saving Panel & Batch history, so the winning answer is pre-marked (manual override still works).
+- **Panel history+**: search archive (prompt, scene, taste, account, note), filter All / Favorites / Has winner, star favorites, add notes per entry.
+- **Bilingual OS notification titles** (re-login, logout, quota, cooldown, key limit) follow the UI language.
+- Community files: `CHANGELOG.md`, `SECURITY.md`, `CONTRIBUTING.md`, GitHub issue templates.
+
+## [0.6.1] — 2026-12-24
+### Added
+- **Bilingual main-process errors**: validation/error messages from vault, gateway, accounts, batch, relogin, import/export & alerts are translated to English when UI = English (ID→EN dictionary + patterns; rejected IPC errors & `{ ok:false, error }` payloads).
+- **New app icon “M Three Panels”** — designed by Muse itself through MuseMux (`build/icon.svg` → icon.ico/png, titlebar logomark, docs logo).
+
+## [0.6.0] — 2026-12-24
+### Added
+- **Batch scenes**: pick many images or a folder (max 40, 7MB each), run prompt + optional taste + optional Judge sequentially, live answer cards, stop/cancel, combined Markdown export.
+- **Panel history & leaderboard**: vault archive (max 100 entries) of Panel & Batch runs, reopen/export/delete, mark winner, leaderboard by wins/runs.
+- **Release automation**: `npm run release:public` (clean public snapshot → installer → tag → GitHub Release with asset).
+
+## [0.5.0] — 2026-12-24
+### Added
+- Bilingual UI (Bahasa Indonesia default + English) with instant switch in Settings → Language, persisted in the vault.
+- English documentation (README, DESIGN, ROADMAP, COMPARISON, EXAMPLE-BOT) and public-release cleanup.
+
+## [0.2.0–0.4.0]
+- Multi-account Muse cockpit, encrypted vault, proxy/TOTP, quota history & charts, gateway API (chat/vision/group chat/panel/judge/taste presets, per-key limits, usage), MCP server, tray & shortcuts, health dashboard. See `docs/ROADMAP.md` for the detailed log.

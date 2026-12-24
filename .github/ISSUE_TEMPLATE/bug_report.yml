@@ -1,0 +1,38 @@
+name: Bug report
+description: Something broke or looks wrong in MuseMux
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: "Please don't paste passwords, 2FA secrets, API keys or vault files."
+  - type: input
+    id: version
+    attributes:
+      label: MuseMux version
+      placeholder: "e.g. 0.7.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: lang
+    attributes:
+      label: UI language
+      options: [Bahasa Indonesia, English]
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: Steps to reproduce + what you expected instead.
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs / screenshots (optional)
+      description: Redact emails, labels, cookies, keys.
+  - type: checkboxes
+    id: safe
+    attributes:
+      label: Safety check
+      options:
+        - label: I removed secrets and personal info from this report
+          required: true

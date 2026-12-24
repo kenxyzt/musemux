@@ -197,7 +197,7 @@ export function PanelModal({ accounts, tastes, onClose, onToast, onOpenBatch, on
       setAnswers(res.answers)
       setJudgeAns(res.judge ?? null)
       setHistoryId(res.historyId ?? null)
-      setWinnerLabel(null)
+      setWinnerLabel(res.winnerLabel ?? null)
       const okCount = res.answers.filter((a) => a.ok).length
       const judgeNote = res.judge ? (res.judge.ok ? L(' · juri kasih nilai') : L(' · juri gagal')) : ''
       onToast(

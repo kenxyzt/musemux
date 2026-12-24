@@ -205,6 +205,8 @@ function cleanPanelHistory(raw: unknown): PanelHistoryEntry[] {
       answers,
       ...(judgeRaw ? { judge: judgeRaw } : {}),
       winnerLabel: typeof e.winnerLabel === 'string' && e.winnerLabel ? e.winnerLabel.slice(0, 80) : null,
+      favorite: e.favorite === true,
+      note: typeof e.note === 'string' && e.note ? e.note.slice(0, 1000) : null,
       imageCount: Number.isFinite(Number(e.imageCount)) ? Math.max(0, Math.floor(Number(e.imageCount))) : 0,
       source: e.source === 'batch' ? 'batch' : 'panel',
       sceneName: typeof e.sceneName === 'string' ? e.sceneName.slice(0, 200) : null
@@ -757,6 +759,15 @@ export class Vault {
     const entry = (this.data.panelHistory ?? []).find((e) => e.id === entryId)
     if (!entry) return false
     entry.winnerLabel = winnerLabel && winnerLabel.trim() ? winnerLabel.trim().slice(0, 80) : null
+    this.save()
+    return true
+  }
+
+  updatePanelHistory(entryId: string, patch: { favorite?: boolean; note?: string | null }): boolean {
+    const entry = (this.data.panelHistory ?? []).find((e) => e.id === entryId)
+    if (!entry) return false
+    if (typeof patch.favorite === 'boolean') entry.favorite = patch.favorite
+    if (patch.note !== undefined) entry.note = typeof patch.note === 'string' && patch.note.trim() ? patch.note.trim().slice(0, 1000) : null
     this.save()
     return true
   }

@@ -16,7 +16,10 @@ import {
   type Input
 } from 'electron'
 import { mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs'
+import { execFile } from 'node:child_process'
+import { promisify } from 'node:util'
 import { basename, extname, join } from 'node:path'
+import { detectWinner } from '../shared/winner'
 import type {
   AccountInput,
   AlertTestResult,
@@ -38,6 +41,7 @@ import type {
   PanelAnswer,
   PanelHistoryEntry,
   PanelResult,
+  TailscaleStatus,
   PanelRunInput,
   ProxyTestResult,
   PublicAccount,
@@ -472,6 +476,56 @@ async function checkAllQuotas(): Promise<void> {
   }
 }
 
+const execFileP = promisify(execFile)
+
+async function runTailscale(args: string[]): Promise<{ ok: boolean; out: string; err?: string }> {
+  const exe = process.platform === 'win32' ? 'tailscale.exe' : 'tailscale'
+  try {
+    const { stdout } = await execFileP(exe, args, { timeout: 12000, windowsHide: true, maxBuffer: 4 * 1024 * 1024 })
+    return { ok: true, out: String(stdout || '') }
+  } catch (err) {
+    const e = err as { code?: string; stdout?: string; stderr?: string; message?: string }
+    if (e.code === 'ENOENT') return { ok: false, out: '', err: 'Tailscale belum keinstall / nggak ada di PATH.' }
+    return { ok: false, out: String(e.stdout || ''), err: String(e.stderr || e.message || 'tailscale gagal') }
+  }
+}
+
+/** Cek Tailscale (status + apakah gateway sudah di-serve ke tailnet). */
+async function tailscaleStatus(portIn?: number): Promise<TailscaleStatus> {
+  const port = portIn ?? vault.getSettings().gateway.port ?? 8790
+  const base: TailscaleStatus = { installed: false, running: false, state: '', dnsName: '', ip: '', serveUrl: '', served: false }
+  const r = await runTailscale(['status', '--json'])
+  if (!r.ok) return { ...base, error: r.err ?? 'tailscale nggak bisa dijalanin' }
+  let j: { BackendState?: string; Self?: { DNSName?: string; TailscaleIPs?: string[] } } = {}
+  try {
+    j = JSON.parse(r.out)
+  } catch {
+    return { ...base, error: 'Output tailscale status nggak kebaca.' }
+  }
+  const dnsName = String(j.Self?.DNSName ?? '').replace(/\.$/, '')
+  const ip = String(j.Self?.TailscaleIPs?.[0] ?? '')
+  const state = String(j.BackendState ?? '')
+  const serveRes = await runTailscale(['serve', 'status', '--json'])
+  const served = serveRes.ok && (serveRes.out.includes(`127.0.0.1:${port}`) || serveRes.out.includes(`localhost:${port}`))
+  return {
+    installed: true,
+    running: state === 'Running',
+    state,
+    dnsName,
+    ip,
+    serveUrl: dnsName ? `https://${dnsName}` : '',
+    served
+  }
+}
+
+async function tailscaleServe(portIn?: number): Promise<TailscaleStatus> {
+  const port = portIn ?? vault.getSettings().gateway.port ?? 8790
+  let r = await runTailscale(['serve', '--bg', `http://127.0.0.1:${port}`])
+  if (!r.ok) r = await runTailscale(['serve', '--bg', String(port)])
+  const st = await tailscaleStatus(port)
+  return r.ok ? st : { ...st, error: r.err ?? 'tailscale serve gagal' }
+}
+
 const NOTIF_TITLES: Record<string, string> = {
   relogin_ok: 'Login ulang berhasil',
   relogin_failed: 'Login ulang gagal',
@@ -479,6 +533,14 @@ const NOTIF_TITLES: Record<string, string> = {
   quota_high: 'Kuota hampir penuh',
   gateway_cooldown: 'Akun diistirahatkan',
   key_limited: 'Kunci API kena limit'
+}
+const NOTIF_TITLES_EN: Record<string, string> = {
+  relogin_ok: 'Re-login succeeded',
+  relogin_failed: 'Re-login failed',
+  account_logged_out: 'Account logged out',
+  quota_high: 'Quota almost full',
+  gateway_cooldown: 'Account put on cooldown',
+  key_limited: 'API key hit its limit'
 }
 
 /** Notifikasi native Windows (toast) kalau diaktifkan di Pengaturan; dedupe per key. */
@@ -500,7 +562,8 @@ function notifyDesktop(title: string, body: string, dedupeKey?: string, dedupeMs
 async function raiseAlert(payload: AlertPayload, dedupeKey?: string, dedupeMs = 5 * 60 * 1000): Promise<AlertResult | null> {
   if (payload.event !== 'test') {
     const clean = payload.text.replace(/^[^\p{L}\p{N}]+/u, '')
-    notifyDesktop(`MuseMux — ${NOTIF_TITLES[payload.event] ?? 'Info'}`, clean, dedupeKey ?? payload.event, dedupeMs)
+    const titles = vault.getSettings().language === 'en' ? NOTIF_TITLES_EN : NOTIF_TITLES
+    notifyDesktop(`MuseMux — ${titles[payload.event] ?? (vault.getSettings().language === 'en' ? 'Info' : 'Info')}`, clean, dedupeKey ?? payload.event, dedupeMs)
   }
   return alerts.emit(payload, dedupeKey, dedupeMs).catch(() => null)
 }
@@ -745,19 +808,24 @@ function registerIpc(): void {
       onAnswer: (answer: PanelAnswer) => getWin()?.webContents.send('panel', { type: 'answer', answer }),
       onJudge: (answer: PanelAnswer) => getWin()?.webContents.send('panel', { type: 'judge', answer })
     })
+    const detected = result.judge?.ok
+      ? detectWinner(result.judge.text, result.answers.filter((a) => a.ok).map((a) => a.label))
+      : null
     const entry = vault.addPanelHistory({
       prompt: prompt || '(gambar aja)',
       tasteName: typeof input?.tasteName === 'string' && input.tasteName.trim() ? input.tasteName.trim() : null,
       accounts: result.answers.map((a) => a.label),
       answers: result.answers,
       judge: result.judge,
-      winnerLabel: null,
+      winnerLabel: detected,
+      favorite: false,
+      note: null,
       imageCount: images.length,
       source: 'panel',
       sceneName: null
     })
     pushState()
-    return { ...result, historyId: entry.id }
+    return { ...result, historyId: entry.id, winnerLabel: detected }
   })
 
   // Riwayat Panel & pemenang manual (buat leaderboard akun).
@@ -774,6 +842,18 @@ function registerIpc(): void {
     pushState()
     return vault.listPanelHistory()
   })
+
+  ipcMain.handle('panelHistory:update', async (_e, entryId: string, patch: { favorite?: boolean; note?: string | null }): Promise<PanelHistoryEntry[]> => {
+    vault.updatePanelHistory(String(entryId ?? ''), {
+      favorite: typeof patch?.favorite === 'boolean' ? patch.favorite : undefined,
+      note: patch?.note === undefined ? undefined : patch.note === null ? null : String(patch.note)
+    })
+    pushState()
+    return vault.listPanelHistory()
+  })
+
+  ipcMain.handle('tailscale:status', async (): Promise<TailscaleStatus> => tailscaleStatus())
+  ipcMain.handle('tailscale:serve', async (_e, port?: number): Promise<TailscaleStatus> => tailscaleServe(typeof port === 'number' ? port : undefined))
 
   // Batch scene: banyak gambar dikritik berurutan (Panel + Juri per gambar), hasil bisa diexport.
   ipcMain.handle('batch:pickFiles', async (): Promise<{ files: BatchFileInfo[] }> => batchPick(false))
@@ -831,18 +911,23 @@ function registerIpc(): void {
             onAnswer: (answer: PanelAnswer) => emit({ type: 'answer', index: i, answer }),
             onJudge: (answer: PanelAnswer) => emit({ type: 'judge', index: i, judge: answer })
           })
+          const detected = result.judge?.ok
+            ? detectWinner(result.judge.text, result.answers.filter((a) => a.ok).map((a) => a.label))
+            : null
           const entry = vault.addPanelHistory({
             prompt,
             tasteName,
             accounts: result.answers.map((a) => a.label),
             answers: result.answers,
             judge: result.judge,
-            winnerLabel: null,
+            winnerLabel: detected,
+            favorite: false,
+            note: null,
             imageCount: 1,
             source: 'batch',
             sceneName: name
           })
-          const scene: BatchSceneResult = { name, path: filePath, result: { ...result, historyId: entry.id } }
+          const scene: BatchSceneResult = { name, path: filePath, result: { ...result, historyId: entry.id, winnerLabel: detected } }
           scenes.push(scene)
           emit({ type: 'scene-done', index: i, scene })
         } catch (err) {

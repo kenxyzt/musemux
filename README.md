@@ -43,7 +43,8 @@ MuseMux merges many **Muse** accounts into a single window: every account gets i
 - 🎨 **Taste presets** — named system prompts (e.g. *Strict Art Director*) for Panel, Ruang Grup, or bots (`taste: "name"` in the gateway & MCP).
 - ⚖️ **Panel Judge** — after every account has answered, 1 judge account (automatic / hand-picked) grades them all: scores, winner, reasoning, revision notes — included in copy and `.md` export.
 - 🗂️ **Batch scene** — pick many scene images or a whole folder (up to 40, 7MB each): one prompt + taste + optional Judge runs **sequentially per image**, with live answer cards, stop/cancel, and a single combined Markdown export. Open it from the quick switcher (`Ctrl+K`) or the Panel header.
-- 🕘 **Panel history & leaderboard** — every Panel/Batch run is archived in the vault (last 100, not in HTTP mode); reopen results, re-export `.md`, delete, **mark a winning answer**, and see which account wins most often on the leaderboard. Everything is fully bilingual (ID/EN).
+- 🕘 **Panel history & leaderboard** — every Panel/Batch run is archived in the vault (last 100, not in HTTP mode); reopen results, re-export `.md`, delete, **mark a winning answer** (auto-detected from the Judge verdict when possible), and see which account wins most often on the leaderboard. Search, favorites ★ and per-entry notes included. Everything is fully bilingual (ID/EN).
+- 🛰️ **Tailscale wizard** — Settings → *Tailscale (bot access from outside)* checks your tailnet status, shows IP/DNS, one-click `tailscale serve --bg` for the gateway port, and copies the `https://…ts.net/v1` URL for remote bots. The gateway itself still binds to `127.0.0.1`.
 - 🤖 **OpenAI-compatible + MCP** — a sub-key per bot (`mh_…`) with its own **req/hour & req/day limits**, queue + failover + cooldown (account safety), SSE streaming, OpenAI-shaped errors.
 - 📊 **Quota & health** — manual or all-account quota checks, history + sparkline on the card, trend chart & prediction of when quota fills up, **scheduled automatic checks**, **Windows desktop notifications**, health dashboard + **gateway 24-hour chart & persistent 7/30-day daily history**.
 - 🧩 **Bot integration** — the **MuseMux** provider is already wired into **example-bot** (Panel → AI → MuseMux), plus `GET /v1/usage` so a bot can check its own remaining limits — guide: [`docs/EXAMPLE-BOT.md`](docs/EXAMPLE-BOT.md).
@@ -129,13 +130,13 @@ Local server on `127.0.0.1` (default port **8790**), auth `Authorization: Bearer
 
 Prerequisites: Node 20+ (tested on Node 24), Windows 10/11.
 
-**Installer** (easiest): grab `MuseMux-Setup-0.6.1.exe` from [**Releases**](https://github.com/kenxyzt/musemux/releases) / the *Build Installer* workflow artifact, or build it yourself:
+**Installer** (easiest): grab `MuseMux-Setup-0.7.0.exe` from [**Releases**](https://github.com/kenxyzt/musemux/releases) / the *Build Installer* workflow artifact, or build it yourself:
 
 ```bash
 git clone https://github.com/kenxyzt/musemux.git
 cd musemux
 npm install
-npm run dist        # → dist\MuseMux-Setup-0.6.1.exe (NSIS x64, unsigned)
+npm run dist        # → dist\MuseMux-Setup-0.7.0.exe (NSIS x64, unsigned)
 ```
 
 > The installer isn't code-signed yet: Windows SmartScreen will pop up on install → **More info → Run anyway**.
@@ -258,6 +259,7 @@ tests/          gateway, vaultfile, totp, mcp, groupchat, migrate (unit, node:te
 scripts/        make-icon.mjs, release-public.mjs (clean public snapshot + release)
 build/          icon.ico, icon.png
 docs/           ROADMAP.md, COMPARISON.md, EXAMPLE-BOT.md, RELEASING.md, releases/, screenshots/
+CHANGELOG.md, SECURITY.md, CONTRIBUTING.md, .github/ISSUE_TEMPLATE/
 .github/        workflows/ci.yml, build-installer.yml
 ```
 
@@ -267,6 +269,7 @@ docs/           ROADMAP.md, COMPARISON.md, EXAMPLE-BOT.md, RELEASING.md, release
 - **[docs/COMPARISON.md](docs/COMPARISON.md)** — map of the other Muse Hub projects + feature comparison table.
 - **[docs/EXAMPLE-BOT.md](docs/EXAMPLE-BOT.md)** — wiring MuseMux into example-bot.
 - **[docs/RELEASING.md](docs/RELEASING.md)** — how private dev commits become clean public releases.
+- **[CHANGELOG.md](CHANGELOG.md)** · **[SECURITY.md](SECURITY.md)** · **[CONTRIBUTING.md](CONTRIBUTING.md)** — release history, threat model and dev rules.
 - **[DESIGN.md](DESIGN.md)** — UI tokens & principles.
 
 ## Risk notes
