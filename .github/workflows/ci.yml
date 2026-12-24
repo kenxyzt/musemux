@@ -1,0 +1,26 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx tsc --noEmit -p tsconfig.json
+      - run: npm run build
+      - run: npm run test:gateway
+      - run: npm run test:vaultfile
+      - run: npm run test:totp
+      - run: npm run test:mcp
+      - run: npm run test:groupchat
+      - run: npm run test:migrate
+      - run: npm run test:e2e

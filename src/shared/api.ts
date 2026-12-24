@@ -1,0 +1,89 @@
+import type {
+  AccountInput,
+  AlertTestResult,
+  AppState,
+  CopyField,
+  CopyResult,
+  GatewayKeyCreated,
+  GatewayKeyInput,
+  GatewayPublic,
+  GatewayUpdatePatch,
+  GroupChatEvent,
+  GroupChatResult,
+  GroupChatStartInput,
+  NavAction,
+  PanelEvent,
+  PanelResult,
+  PanelRunInput,
+  ProxyTestResult,
+  PublicAccount,
+  PublicSettings,
+  QuotaCheckResult,
+  ReloginResult,
+  TasteInput,
+  TotpResult,
+  VaultExportResult,
+  VaultImportResult,
+  ViewBounds
+} from './types'
+
+export interface MuseMuxApi {
+  getState(): Promise<AppState>
+  onState(cb: (state: AppState) => void): () => void
+
+  createAccount(input: AccountInput): Promise<PublicAccount>
+  updateAccount(id: string, input: AccountInput): Promise<PublicAccount>
+  deleteAccount(id: string): Promise<void>
+  undoDeleteAccount(): Promise<{ ok: boolean; label?: string }>
+  copyField(id: string, field: CopyField): Promise<CopyResult>
+  copyText(text: string): Promise<{ ok: boolean }>
+  getTotp(id: string): Promise<TotpResult>
+  clearSession(id: string): Promise<void>
+  setAccountPinned(id: string, pinned: boolean): Promise<void>
+  reorderAccounts(ids: string[]): Promise<void>
+
+  selectAccount(id: string | null): Promise<void>
+  setBounds(bounds: ViewBounds): Promise<void>
+  setOverlay(overlay: boolean): Promise<void>
+  nav(action: NavAction): Promise<void>
+  goTo(url: string): Promise<void>
+
+  checkQuota(id: string): Promise<QuotaCheckResult>
+  checkAllQuotas(): Promise<void>
+  relogin(id: string): Promise<ReloginResult>
+  healthCookies(): Promise<Record<string, { has: boolean; expiresAt: number | null }>>
+
+  groupStart(input: GroupChatStartInput): Promise<GroupChatResult>
+  groupCancel(): Promise<{ ok: boolean }>
+  onGroup(cb: (ev: GroupChatEvent) => void): () => void
+  panelRun(input: PanelRunInput): Promise<PanelResult>
+  onPanel(cb: (ev: PanelEvent) => void): () => void
+
+  /** preset taste (system prompt bernama) */
+  tasteSave(input: TasteInput): Promise<PublicSettings>
+  tasteDelete(id: string): Promise<PublicSettings>
+
+  /** Ctrl+K dari main process (termasuk waktu fokus di view akun) → toggle quick switcher. */
+  onPalette(cb: () => void): () => void
+
+  updateSettings(patch: { defaultProxy?: string; autoQuotaEnabled?: boolean; autoQuotaHours?: number; desktopNotifications?: boolean; language?: 'id' | 'en' }): Promise<PublicSettings>
+  testProxy(url: string): Promise<ProxyTestResult>
+
+  openDataDir(): Promise<void>
+  openExternal(url: string): Promise<void>
+
+  vaultExport(passphrase: string): Promise<VaultExportResult>
+  vaultImport(passphrase: string): Promise<VaultImportResult>
+
+  gatewayStart(): Promise<GatewayPublic>
+  gatewayStop(): Promise<GatewayPublic>
+  gatewayCreateKey(input: GatewayKeyInput): Promise<GatewayKeyCreated>
+  gatewayRotateKey(id: string): Promise<GatewayKeyCreated>
+  gatewayCopyKey(id: string): Promise<CopyResult>
+  gatewayUpdateKey(id: string, patch: { label?: string; hourlyLimit?: number; dailyLimit?: number; accountId?: string | null }): Promise<GatewayPublic>
+  gatewayDeleteKey(id: string): Promise<GatewayPublic>
+  gatewaySetPort(port: number): Promise<GatewayPublic>
+  gatewayUpdate(patch: GatewayUpdatePatch): Promise<GatewayPublic>
+  gatewayClearThreads(): Promise<{ cleared: number }>
+  alertsTest(): Promise<AlertTestResult>
+}

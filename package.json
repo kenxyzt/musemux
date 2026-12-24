@@ -1,0 +1,82 @@
+{
+  "name": "musemux",
+  "productName": "MuseMux",
+  "version": "0.5.0",
+  "description": "One local desktop app for many muse.ai accounts — isolated browser session per account, safe account pool, OpenAI-compatible API gateway (vision + group chat + best-of-N panel + judge), MCP server, and quick switcher. Bilingual UI (ID/EN).",
+  "main": "./out/main/index.js",
+  "private": true,
+  "license": "MIT",
+  "author": "kenxyzt",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/kenxyzt/musemux.git"
+  },
+  "homepage": "https://github.com/kenxyzt/musemux#readme",
+  "bugs": {
+    "url": "https://github.com/kenxyzt/musemux/issues"
+  },
+  "build": {
+    "appId": "dev.kenxyzt.musemux",
+    "productName": "MuseMux",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "out/**/*",
+      "package.json",
+      "build/icon.png"
+    ],
+    "asar": true,
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "artifactName": "MuseMux-Setup-${version}.${ext}",
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true
+    }
+  },
+  "scripts": {
+    "dev": "electron-vite dev",
+    "build": "electron-vite build",
+    "start": "electron-vite preview",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test:gateway": "node tests/gateway.test.mjs",
+    "test:vaultfile": "node tests/vaultfile.test.mjs",
+    "test:totp": "node tests/totp.test.mjs",
+    "test:mcp": "node tests/mcp.test.mjs",
+    "test:groupchat": "node tests/groupchat.test.mjs",
+    "test:migrate": "node tests/migrate.test.mjs",
+    "test": "npm run test:gateway && npm run test:vaultfile && npm run test:totp && npm run test:mcp && npm run test:groupchat && npm run test:migrate",
+    "test:e2e": "node tests/e2e.mjs",
+    "dist": "npm run build && electron-builder --win nsis --x64 --publish never"
+  },
+  "devDependencies": {
+    "@fontsource-variable/ibm-plex-sans": "^5.3.1",
+    "@fontsource/ibm-plex-mono": "^5.3.2",
+    "@types/node": "^24.0.0",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0",
+    "electron-vite": "^6.0.0",
+    "playwright-core": "^1.66.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "typescript": "~5.9.3",
+    "vite": "^8.4.5"
+  }
+}
