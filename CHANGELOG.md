@@ -2,6 +2,13 @@
 
 All notable changes to MuseMux. Format loosely follows [Keep a Changelog](https://keepachangelog.com/); versions follow the installer releases on [GitHub Releases](https://github.com/kenxyzt/musemux/releases).
 
+## [0.10.0] — 2026-12-24
+### Added
+- **Cross-platform build groundwork**: electron-builder `mac` (dmg/zip, x64+arm64) and `linux` (AppImage/deb) targets using 512px icon (`build/icon-512.png`); `npm run dist:linux` / `npm run dist:mac`; manual GitHub Actions workflow `build-other-os.yml` (ubuntu + macos runners).
+- Windows-only `setAppUserModelId` guarded for other platforms.
+### Improved
+- **Light theme polish**: stronger contrast for ghost/disabled/primary buttons, chips, account tiles, code blocks in light mode.
+
 ## [0.9.0] — 2026-12-24
 ### Added
 - **Light / dark theme + 5 accent colors** (Amber, Blue, Violet, Green, Pink) in Settings → *Theme & accent*; applied via `data-theme`/`data-accent` on `<html>`, persisted in vault settings (`theme`, `accent`), instant switch.

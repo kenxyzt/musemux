@@ -95,8 +95,8 @@ if (!dataDirOverride) {
   if (mig !== 'skipped') console.log('[migrasi] userData MuseHub → MuseMux:', mig)
 }
 
-// Windows toast butuh AppUserModelID yang konsisten.
-app.setAppUserModelId('dev.kenxyzt.musemux')
+// Windows toast butuh AppUserModelID yang konsisten (Windows-only API).
+if (process.platform === 'win32') app.setAppUserModelId('dev.kenxyzt.musemux')
 
 function sanitizeUserAgent(): void {
   app.userAgentFallback = app.userAgentFallback

@@ -3403,3 +3403,24 @@ input[type='radio'] {
   box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.25);
 }
 .accent-dot.is-on { border-color: var(--text); box-shadow: 0 0 0 2px var(--bg), 0 0 0 3px var(--accent); }
+
+
+/* ── light theme contrast polish (v0.10) ─────────────────────────── */
+[data-theme='light'] .btn-primary { color: #0f1319; font-weight: 600; }
+[data-theme='light'] .btn-primary:disabled {
+  opacity: 1;
+  background: var(--surface-3);
+  color: var(--text-2);
+  border-color: var(--border);
+}
+[data-theme='light'] .btn-ghost { border-color: var(--border-strong); color: var(--text); }
+[data-theme='light'] .btn-ghost:disabled { opacity: 0.6; }
+[data-theme='light'] .btn-ghost:hover:not(:disabled) { background: var(--surface-2); }
+[data-theme='light'] .iconbtn { color: var(--text-2); }
+[data-theme='light'] .iconbtn:hover { background: var(--surface-3); color: var(--text); }
+[data-theme='light'] .chip { border-color: var(--border); }
+[data-theme='light'] .hfilter { color: var(--text-2); border-color: var(--border); }
+[data-theme='light'] .gperson { background: #fff; border-color: var(--border); }
+[data-theme='light'] .gperson.is-on { background: #fff3dc; }
+[data-theme='light'] code { background: var(--surface-2); color: var(--text); }
+[data-theme='light'] .settings-section { box-shadow: 0 1px 0 rgba(0, 0, 0, 0.03); }

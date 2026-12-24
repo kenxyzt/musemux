@@ -128,3 +128,10 @@ Order = impact ÷ risk. Items that need a real logged-in Muse account are marked
 - [x] **Theme & accent** — vault settings `theme: 'dark'|'light'`, `accent: 'amber'|'blue'|'violet'|'emerald'|'rose'` (default dark/amber), sanitized on load, `settings:update` validates; App sets `document.documentElement.dataset.theme/accent`; CSS `[data-theme='light']` overrides + 5 accent variable sets; Settings section with Theme select + 5 accent dots; bilingual.
 - [x] **Split view** — `ViewManager`: `splitId`, `setSplit()`, `applyBounds()` lays active (left) & split (right) with 2px gap inside the stage rect, respects overlay/hide; cleared when selecting/removing that account. IPC `view:split`, API `setSplit`, `AppState.splitId`; TopBar `Split view` dropdown (off + other accounts). Demo verified: setSplit/clear returns id/null, state & select sync, layout path code reviewed.
 - [ ] Not done: cross-platform (Linux/macOS), concurrency>1/fingerprint (intentionally skipped per safety).
+
+
+## v0.10.0 — Cross-platform build config + light theme polish
+- [x] **electron-builder mac/linux targets** — `mac` (dmg + zip, x64 & arm64, icon `build/icon-512.png`), `linux` (AppImage + deb), scripts `dist:linux` / `dist:mac`; `setAppUserModelId` guarded to win32.
+- [x] **CI workflow `build-other-os.yml`** — workflow_dispatch matrix for ubuntu-latest (`dist:linux`) & macos-latest (`dist:mac`) uploading artifacts. Not run/verified yet (needs GitHub).
+- [x] **Light theme contrast polish** — primary/ghost/disabled buttons, icon buttons, chips, filters, account tiles, code blocks.
+- [ ] Cross-platform runtime verification (login, tray, safeStorage on Linux/macOS) still pending actual hardware/CI run; concurrency/fingerprint intentionally skipped.
