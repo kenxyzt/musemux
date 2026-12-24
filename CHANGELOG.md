@@ -2,6 +2,15 @@
 
 All notable changes to MuseMux. Format loosely follows [Keep a Changelog](https://keepachangelog.com/); versions follow the installer releases on [GitHub Releases](https://github.com/kenxyzt/musemux/releases).
 
+## [0.14.0] — 2026-12-24
+### Added
+- **Per-image Batch overrides**: sliders button on each image row opens a custom prompt textarea + taste selector; sent as `overrides[path]` to `batch:start` and used for that scene's system prompt & history.
+- **Gateway request log UI**: `GatewayLog` component in Settings → API Gateway lists last 15 requests (time, endpoint, key label, status, ms).
+- **Quick guide in-app**: `HelpSection` page in Settings with 7 collapsible bilingual steps (login, quotas/safety, Panel/Batch, Gateway curl, MCP config, Tailscale, backup/risk).
+- **Logic tests**: `tests/logic.test.mjs` covers `errorL10n` static/dynamic translations and `detectWinner` (ID/EN verdicts).
+### Improved
+- Light theme polish (settings nav active, What's New/onboarding/compare cards, gw log), split divider grip; `GatewayLog` & `HelpSection` extracted out of SettingsModal.
+
 ## [0.13.0] — 2026-12-24
 ### Added
 - **MCP tools+**: `muse_panel` (best-of-N + judge), `muse_groupchat` (round-robin + images), `muse_usage` (key limits/pool/usage/recent requests) alongside `muse_ask`.

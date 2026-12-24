@@ -166,3 +166,12 @@ Order = impact ÷ risk. Items that need a real logged-in Muse account are marked
 - [x] **MCP** — tools list now `muse_ask`, `muse_panel`, `muse_groupchat`, `muse_usage`; shared `apiJson`; panel/groupchat/usage formatters; mcp test updated (expects 4 tools).
 - [x] **Gateway request log** — `GatewayRequestLog { at, keyLabel, endpoint, status, ok, ms }`; ring buffer last 50; logged for chat/groupchat/panel POSTs; `runtime().requests` (30) → `GatewayPublic.requests` + `/stats`; `/v1/usage` includes recent 10.
 - [x] **Replay batch** — `PanelHistoryEntry.scenePath` persisted for batch entries; HistoryModal "Replay batch" button → App seeds BatchModal with file/prompt/taste. (Per-scene prompt override belum dikerjain.)
+
+
+## v0.14.0 — Per-image overrides, request log UI, guide, logic tests
+- [x] **Batch per-image overrides** — `BatchStartInput.overrides` (`Record<path,{prompt?,tasteId?}>`), main applies per scene & history; BatchModal row sliders + textarea + taste select.
+- [x] **Gateway log UI** — `GatewayLog.tsx` last 15 rows in API Gateway section.
+- [x] **Panduan cepat** — `HelpSection.tsx` 7 `<details>` steps (ID/EN, curl & MCP JSON), auto-added to Settings nav.
+- [x] **Logic tests** — `test:logic` (errorL10n + winner), total 41 tests.
+- [x] **Polish** — light theme overrides + split divider grip.
+- [ ] Not done: full index.ts/SettingsModal split; code signing & update E2E skipped per user.

@@ -3,6 +3,8 @@ import type { GatewayPublic, PublicAccount, PublicSettings, TailscaleStatus, Upd
 import { timeAgo } from '../lib'
 import { makeT } from '../i18n'
 import { Icon } from './icons'
+import { GatewayLog } from './GatewayLog'
+import { HelpSection } from './HelpSection'
 
 // Kamus EN untuk SettingsModal — kunci = frase ID sumber, nilai = terjemahan Inggris.
 const EN: Record<string, string> = {
@@ -1314,6 +1316,7 @@ export function SettingsModal({ settings, gateway, accountCount, accounts, onClo
                 </div>
               </div>
             )}
+            <GatewayLog requests={gateway.requests ?? []} />
           </section>
 
           <section className="settings-section">
@@ -1621,6 +1624,8 @@ export function SettingsModal({ settings, gateway, accountCount, accounts, onClo
               </button>
             </div>
           </section>
+
+          <HelpSection />
 
           <section className="settings-section">
             <h3>{L('Catatan risiko')}</h3>

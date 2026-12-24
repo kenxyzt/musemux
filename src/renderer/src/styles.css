@@ -3616,3 +3616,43 @@ input[type='radio'] {
 .compare-judge { margin: 0; font-size: 11.5px; color: var(--text-2); white-space: pre-wrap; overflow-wrap: anywhere; max-height: 140px; overflow-y: auto; border-top: 1px solid var(--border); padding-top: 5px; }
 .hentry-cmp.is-on { color: var(--accent-strong); border-color: var(--accent); }
 @media (max-width: 720px) { .compare-grid { grid-template-columns: 1fr; } }
+
+
+/* ── v0.14: gateway log, help, per-scene override, polish ────────── */
+.gw-log { margin-top: 12px; border-top: 1px solid var(--border); padding-top: 10px; display: flex; flex-direction: column; gap: 8px; }
+.gw-log-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 12px; }
+.gw-log-rows { display: flex; flex-direction: column; gap: 2px; max-height: 190px; overflow-y: auto; border: 1px solid var(--border); border-radius: 8px; padding: 4px; background: var(--surface-2); }
+.gw-log-row { display: grid; grid-template-columns: 58px 70px minmax(0,1fr) 34px 52px; gap: 6px; align-items: center; font-size: 11.5px; padding: 3px 5px; border-radius: 5px; font-family: var(--font-mono); }
+.gw-log-row:nth-child(odd) { background: rgba(255, 255, 255, 0.025); }
+.gw-log-row.is-err .gw-log-status { color: var(--bad); font-weight: 700; }
+.gw-log-time, .gw-log-ms { color: var(--text-3); text-align: right; }
+.gw-log-ep { color: var(--accent-strong); }
+.gw-log-key { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-2); }
+.gw-log-status { text-align: center; }
+.batch-ov-btn { height: 22px; padding: 0 5px; }
+.batch-ov-btn.is-on { color: var(--accent-strong); border-color: var(--accent); }
+.batch-ov { display: flex; flex-direction: column; gap: 5px; margin: 2px 6px 8px; padding: 6px; border: 1px dashed var(--border-strong); border-radius: 8px; background: var(--surface-2); }
+.batch-ov textarea, .batch-ov select { font-size: 11.5px; padding: 5px 7px; }
+.help-section details { border: 1px solid var(--border); border-radius: 8px; padding: 6px 10px; margin-top: 6px; background: var(--surface-2); }
+.help-section summary { cursor: pointer; font-size: 12.5px; font-weight: 600; color: var(--text); }
+.help-section details[open] summary { margin-bottom: 6px; }
+.help-code { font-family: var(--font-mono); font-size: 11px; background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 8px 10px; overflow-x: auto; white-space: pre; margin: 6px 0 2px; }
+
+/* split divider polish */
+.split-divider span {
+  width: 5px;
+  height: 58px;
+  border-radius: 99px;
+  background: var(--accent);
+  box-shadow: 0 0 0 3px var(--bg), 0 0 0 4px var(--border-strong);
+  opacity: 0.85;
+}
+.split-divider:hover span, .split-divider:active span { opacity: 1; box-shadow: 0 0 0 3px var(--bg), 0 0 0 4px var(--accent); }
+
+/* light theme polish */
+[data-theme='light'] .settings-nav-item.is-on { background: #fff3dc; color: var(--text); }
+[data-theme='light'] .whatsnew, [data-theme='light'] .onboard-card, [data-theme='light'] .compare-col { background: #fff; }
+[data-theme='light'] .whatsnew { border-color: var(--border-strong); }
+[data-theme='light'] .compare-box { background: #fff8ea; }
+[data-theme='light'] .gw-log-row:nth-child(odd) { background: var(--surface-2); }
+[data-theme='light'] .batch-ov { background: var(--surface-2); }

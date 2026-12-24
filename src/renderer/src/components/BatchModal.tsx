@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type DragEvent } from 'react'
+import { Fragment, useEffect, useRef, useState, type DragEvent } from 'react'
 import type { BatchFileInfo, BatchSceneResult, PanelAnswer, PublicAccount, TastePreset } from '../../../shared/types'
 import { makeT } from '../i18n'
 import { downloadTextFile, fileStamp, hueFor } from '../lib'
@@ -16,6 +16,10 @@ const L = makeT({
   Kosongkan: 'Clear',
   'Belum ada gambar. Pilih beberapa file atau satu folder (maks 40 gambar, 7MB per file).': 'No images yet. Pick several files or one folder (max 40 images, 7MB each).',
   'Atau tarik & lepas gambar ke sini.': 'Or drag & drop images here.',
+  'Atur khusus': 'Override',
+  'Prompt khusus gambar ini (kosong = pakai prompt batch)': 'Custom prompt for this image (blank = batch prompt)',
+  'Taste khusus': 'Custom taste',
+  'Sama dengan batch': 'Same as batch',
   'Hapus {name}': 'Remove {name}',
   'Taste preset (opsional)': 'Taste preset (optional)',
   '— tanpa taste —': '— no taste —',
@@ -100,6 +104,8 @@ export function BatchModal({
   const [error, setError] = useState<string | null>(null)
   const [aborted, setAborted] = useState(false)
   const [dragOver, setDragOver] = useState(false)
+  const [overrides, setOverrides] = useState<Record<string, { prompt?: string; tasteId?: string }>>({})
+  const [ovOpen, setOvOpen] = useState<string | null>(null)
   const runningRef = useRef(false)
   const resultsRef = useRef<HTMLDivElement>(null)
 
@@ -216,13 +222,23 @@ export function BatchModal({
     setRunning(true)
     runningRef.current = true
     try {
+      const ovPayload: Record<string, { prompt?: string; tasteId?: string }> = {}
+      for (const f of files) {
+        const ov = overrides[f.path]
+        if (!ov) continue
+        const entry: { prompt?: string; tasteId?: string } = {}
+        if (ov.prompt?.trim()) entry.prompt = ov.prompt.trim()
+        if (ov.tasteId) entry.tasteId = ov.tasteId
+        if (entry.prompt || entry.tasteId) ovPayload[f.path] = entry
+      }
       const res = await window.musemux.batchStart({
         files: files.map((f) => f.path),
         prompt: prompt.trim(),
         tasteId: tasteId || undefined,
         accounts: selected,
         judge,
-        judgeAccount: judge ? judgeId || undefined : undefined
+        judgeAccount: judge ? judgeId || undefined : undefined,
+        overrides: Object.keys(ovPayload).length ? ovPayload : undefined
       })
       setScenes(res.scenes)
       setAborted(res.aborted)
@@ -345,23 +361,66 @@ export function BatchModal({
               </p>
             ) : (
               <div className="batch-files">
-                {files.map((f) => (
-                  <div className="batch-file" key={f.path}>
-                    <span className="batch-file-name" title={f.path}>
-                      {f.name}
-                    </span>
-                    <span className="batch-file-size">{fmtBytes(f.size)}</span>
-                    <button
-                      type="button"
-                      className="imgpick-x batch-file-x"
-                      aria-label={L('Hapus {name}', { name: f.name })}
-                      onClick={() => setFiles(files.filter((x) => x.path !== f.path))}
-                      disabled={running}
-                    >
-                      <Icon name="x" size={10} />
-                    </button>
-                  </div>
-                ))}
+                {files.map((f) => {
+                  const ov = overrides[f.path] ?? {}
+                  const hasOv = Boolean(ov.prompt?.trim() || ov.tasteId)
+                  return (
+                    <Fragment key={f.path}>
+                      <div className="batch-file">
+                        <span className="batch-file-name" title={f.path}>
+                          {f.name}
+                        </span>
+                        <span className="batch-file-size">{fmtBytes(f.size)}</span>
+                        <button
+                          type="button"
+                          className={`btn btn-ghost btn-sm batch-ov-btn${hasOv ? ' is-on' : ''}`}
+                          title={L('Atur khusus')}
+                          aria-label={L('Atur khusus')}
+                          onClick={() => setOvOpen(ovOpen === f.path ? null : f.path)}
+                          disabled={running}
+                        >
+                          <Icon name="sliders" size={11} />
+                        </button>
+                        <button
+                          type="button"
+                          className="imgpick-x batch-file-x"
+                          aria-label={L('Hapus {name}', { name: f.name })}
+                          onClick={() => setFiles(files.filter((x) => x.path !== f.path))}
+                          disabled={running}
+                        >
+                          <Icon name="x" size={10} />
+                        </button>
+                      </div>
+                      {ovOpen === f.path && (
+                        <div className="batch-ov">
+                          <textarea
+                            className="input"
+                            rows={2}
+                            placeholder={L('Prompt khusus gambar ini (kosong = pakai prompt batch)')}
+                            value={ov.prompt ?? ''}
+                            maxLength={4000}
+                            disabled={running}
+                            onChange={(e) => setOverrides((prev) => ({ ...prev, [f.path]: { ...prev[f.path], prompt: e.target.value } }))}
+                          />
+                          <select
+                            className="input"
+                            value={ov.tasteId ?? ''}
+                            disabled={running}
+                            aria-label={L('Taste khusus')}
+                            onChange={(e) => setOverrides((prev) => ({ ...prev, [f.path]: { ...prev[f.path], tasteId: e.target.value } }))}
+                          >
+                            <option value="">{L('Sama dengan batch')}</option>
+                            {tastes.map((t) => (
+                              <option key={t.id} value={t.id}>
+                                {t.name}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                      )}
+                    </Fragment>
+                  )
+                })}
               </div>
             )}
 

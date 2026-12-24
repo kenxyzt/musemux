@@ -895,9 +895,8 @@ function registerIpc(): void {
     const rawFiles = Array.isArray(input?.files) ? input.files.filter((x): x is string => typeof x === 'string' && x.trim() !== '') : []
     const files = [...new Set(rawFiles)].slice(0, BATCH_MAX_FILES)
     if (files.length === 0) throw new Error('Pilih minimal 1 gambar buat batch')
-    const taste = typeof input?.tasteId === 'string' && input.tasteId ? vault.listTastes().find((t) => t.id === input.tasteId) : null
-    const system = taste ? taste.prompt : ''
-    const tasteName = taste ? taste.name : null
+    const baseTaste = typeof input?.tasteId === 'string' && input.tasteId ? vault.listTastes().find((t) => t.id === input.tasteId) : null
+    const overrides = input?.overrides && typeof input.overrides === 'object' ? input.overrides : {}
     const judge = input?.judge === true
     const judgeAccount = typeof input?.judgeAccount === 'string' && input.judgeAccount.trim() ? input.judgeAccount.trim() : undefined
     const emit = (ev: BatchEvent): void => {
@@ -921,9 +920,15 @@ function registerIpc(): void {
           if (buf.length === 0) throw new Error('File kosong / nggak kebaca')
           if (buf.length > BATCH_MAX_IMAGE_BYTES) throw new Error('Gambar kegedean (maks 7MB buat batch).')
           const dataUrl = `data:${batchMimeOf(filePath)};base64,${buf.toString('base64')}`
+          const ov = overrides[filePath] && typeof overrides[filePath] === 'object' ? overrides[filePath] : {}
+          const scenePrompt = typeof ov.prompt === 'string' && ov.prompt.trim() ? ov.prompt.trim() : prompt
+          const ovTaste = typeof ov.tasteId === 'string' && ov.tasteId ? vault.listTastes().find((t) => t.id === ov.tasteId) : null
+          const sceneTaste = ovTaste ?? baseTaste
+          const system = sceneTaste ? sceneTaste.prompt : ''
+          const tasteName = sceneTaste ? sceneTaste.name : null
           const messages: ChatMessage[] = []
           if (system) messages.push({ role: 'system', content: system })
-          messages.push({ role: 'user', content: prompt, images: [dataUrl] })
+          messages.push({ role: 'user', content: scenePrompt, images: [dataUrl] })
           const result = await gateway.panelChat({
             messages,
             accounts,
@@ -937,7 +942,7 @@ function registerIpc(): void {
             ? detectWinner(result.judge.text, result.answers.filter((a) => a.ok).map((a) => a.label))
             : null
           const entry = vault.addPanelHistory({
-            prompt,
+            prompt: scenePrompt,
             tasteName,
             accounts: result.answers.map((a) => a.label),
             answers: result.answers,

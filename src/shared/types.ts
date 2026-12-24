@@ -418,6 +418,11 @@ export interface BatchFileInfo {
   size: number
 }
 
+export interface BatchSceneOverride {
+  prompt?: string
+  tasteId?: string
+}
+
 export interface BatchStartInput {
   files: string[]
   prompt: string
@@ -425,6 +430,8 @@ export interface BatchStartInput {
   accounts: string[]
   judge?: boolean
   judgeAccount?: string
+  /** override prompt/taste per file (key = path) */
+  overrides?: Record<string, BatchSceneOverride>
 }
 
 export interface BatchSceneResult {

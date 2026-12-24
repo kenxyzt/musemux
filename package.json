@@ -1,7 +1,7 @@
 {
   "name": "musemux",
   "productName": "MuseMux",
-  "version": "0.13.0",
+  "version": "0.14.0",
   "description": "One local desktop app for many muse.ai accounts — isolated browser session per account, safe account pool, OpenAI-compatible API gateway (vision + group chat + best-of-N panel + judge), MCP server, and quick switcher. Bilingual UI (ID/EN).",
   "main": "./out/main/index.js",
   "private": true,
@@ -68,7 +68,8 @@
     "test:mcp": "node tests/mcp.test.mjs",
     "test:groupchat": "node tests/groupchat.test.mjs",
     "test:migrate": "node tests/migrate.test.mjs",
-    "test": "npm run test:gateway && npm run test:vaultfile && npm run test:totp && npm run test:mcp && npm run test:groupchat && npm run test:migrate",
+    "test:logic": "node tests/logic.test.mjs",
+    "test": "npm run test:gateway && npm run test:vaultfile && npm run test:totp && npm run test:mcp && npm run test:groupchat && npm run test:migrate && npm run test:logic",
     "test:e2e": "node tests/e2e.mjs",
     "dist": "npm run build && electron-builder --win nsis --x64 --publish never"
   },
