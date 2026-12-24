@@ -60,6 +60,13 @@ const api: MuseMuxApi = {
   setBounds: (bounds) => invoke('view:bounds', bounds),
   setSplit: (id) => invoke('view:split', id),
   setSplitRatio: (ratio) => invoke('view:splitRatio', ratio),
+  onTrayAction: (cb) => {
+    const listener = (_event: IpcRendererEvent, action: string): void => cb(action)
+    ipcRenderer.on('tray:action', listener)
+    return () => {
+      ipcRenderer.removeListener('tray:action', listener)
+    }
+  },
   batchPathForFile: (file) => {
     try {
       return webUtils.getPathForFile(file) || ''

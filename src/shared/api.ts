@@ -90,7 +90,8 @@ export interface MuseMuxApi {
   /** Ctrl+K dari main process (termasuk waktu fokus di view akun) → toggle quick switcher. */
   onPalette(cb: () => void): () => void
 
-  updateSettings(patch: { defaultProxy?: string; autoQuotaEnabled?: boolean; autoQuotaHours?: number; desktopNotifications?: boolean; language?: 'id' | 'en'; theme?: 'dark' | 'light'; accent?: 'amber' | 'blue' | 'violet' | 'emerald' | 'rose' }): Promise<PublicSettings>
+  updateSettings(patch: { defaultProxy?: string; autoQuotaEnabled?: boolean; autoQuotaHours?: number; desktopNotifications?: boolean; language?: 'id' | 'en'; theme?: 'dark' | 'light'; accent?: 'amber' | 'blue' | 'violet' | 'emerald' | 'rose'; launchAtLogin?: boolean; closeToTray?: boolean }): Promise<PublicSettings>
+  onTrayAction(cb: (action: string) => void): () => void
   testProxy(url: string): Promise<ProxyTestResult>
 
   openDataDir(): Promise<void>

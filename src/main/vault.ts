@@ -72,6 +72,10 @@ export interface VaultSettings {
   theme: 'dark' | 'light'
   /** warna aksen UI */
   accent: 'amber' | 'blue' | 'violet' | 'emerald' | 'rose'
+  /** mulai otomatis saat login Windows */
+  launchAtLogin: boolean
+  /** tutup jendela → tray */
+  closeToTray: boolean
 }
 
 function cleanTastes(raw: unknown): TastePreset[] {
@@ -296,6 +300,8 @@ export class Vault {
         language: 'id',
         theme: 'dark',
         accent: 'amber',
+        launchAtLogin: false,
+        closeToTray: false,
         gateway: { enabled: false, port: 8790, hourlyLimit: 30, minIntervalMs: 4000, queueWaitMs: 15000, keys: [], reuseThread: false, webhookUrl: '', reservePct: 0, usageDaily: [] }
       },
       panelHistory: []
@@ -385,6 +391,8 @@ export class Vault {
           language: raw.settings?.language === 'en' ? 'en' : 'id',
           theme: raw.settings?.theme === 'light' ? 'light' : 'dark',
           accent: (['amber', 'blue', 'violet', 'emerald', 'rose'] as const).includes(raw.settings?.accent as never) ? (raw.settings!.accent as 'amber' | 'blue' | 'violet' | 'emerald' | 'rose') : 'amber',
+          launchAtLogin: raw.settings?.launchAtLogin === true,
+          closeToTray: raw.settings?.closeToTray === true,
           windowBounds:
             wb && typeof wb.width === 'number' && typeof wb.height === 'number'
               ? { x: typeof wb.x === 'number' ? wb.x : undefined, y: typeof wb.y === 'number' ? wb.y : undefined, width: wb.width, height: wb.height }

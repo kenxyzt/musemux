@@ -48,6 +48,9 @@ MuseMux merges many **Muse** accounts into a single window: every account gets i
 - 🧭 **Organized Settings** — Settings now has a **category sidebar + search** (Language, Theme & accent, Default proxy, API Gateway, Auto-update, Tailscale, Data, Health, Taste presets, Automation, Risk); clicking a category shows **only that page** (no scrolling through a long column), modal is 1260px wide. Search filters categories live.
 - 👋 **First-run onboarding** — when the vault has no accounts yet, a welcome card lets you pick language / theme / accent, shows the 3-step flow, and jumps straight into **Add your first account** (or *Later*).
 - 🎨 **Light/dark theme + accent colors** — Settings → *Theme & accent*: Dark (default) or Light, and 5 accents (Amber, Blue, Violet, Green, Pink) applied instantly across the whole UI and persisted in the vault.
+- 🧰 **Tray & startup** — Settings → *Tray & startup*: **launch at Windows login** (starts hidden in tray) and **close button hides to tray** (quit from tray menu). Tray menu quick actions: Open MuseMux, **Check all quotas**, **Open Panel**, **Open Settings**, hide, quit (bilingual).
+- 🆕 **What's new card** — after installing a new version, a dismissible corner card highlights the latest changes once per version.
+- ⚖️ **Compare 2 archives** — in Panel history mark two entries with **Compare** to see them side by side (prompt, answers per account, judge, winner).
 - 🔄 **Auto-update** — the installed app checks GitHub Releases for a newer version (6 s after launch, or via **Settings → Auto-update → Check for updates**), downloads it on demand with a progress bar, then **Install & restart**. Metadata (`latest.yml` + `.blockmap`) is uploaded with every release automatically. Auto-update only runs in the installed build (dev mode reports dev-only). The installer is still unsigned, so the initial SmartScreen prompt remains.
 - 🛰️ **Tailscale wizard** — Settings → *Tailscale (bot access from outside)* checks your tailnet status, shows IP/DNS, one-click `tailscale serve --bg` for the gateway port, and copies the `https://…ts.net/v1` URL for remote bots. The gateway itself still binds to `127.0.0.1`.
 - 🤖 **OpenAI-compatible + MCP** — a sub-key per bot (`mh_…`) with its own **req/hour & req/day limits**, queue + failover + cooldown (account safety), SSE streaming, OpenAI-shaped errors.
@@ -135,13 +138,13 @@ Local server on `127.0.0.1` (default port **8790**), auth `Authorization: Bearer
 
 Prerequisites: Node 20+ (tested on Node 24), Windows 10/11.
 
-**Installer** (easiest): grab `MuseMux-Setup-0.11.1.exe` from [**Releases**](https://github.com/kenxyzt/musemux/releases) / the *Build Installer* workflow artifact, or build it yourself:
+**Installer** (easiest): grab `MuseMux-Setup-0.12.0.exe` from [**Releases**](https://github.com/kenxyzt/musemux/releases) / the *Build Installer* workflow artifact, or build it yourself:
 
 ```bash
 git clone https://github.com/kenxyzt/musemux.git
 cd musemux
 npm install
-npm run dist        # → dist\MuseMux-Setup-0.11.1.exe (NSIS x64, unsigned)
+npm run dist        # → dist\MuseMux-Setup-0.12.0.exe (NSIS x64, unsigned)
 ```
 
 > The installer isn't code-signed yet: Windows SmartScreen will pop up on install → **More info → Run anyway**.

@@ -2,6 +2,12 @@
 
 All notable changes to MuseMux. Format loosely follows [Keep a Changelog](https://keepachangelog.com/); versions follow the installer releases on [GitHub Releases](https://github.com/kenxyzt/musemux/releases).
 
+## [0.12.0] — 2026-12-24
+### Added
+- **Tray & startup settings**: launch at Windows login (`app.setLoginItemSettings` with `--hidden`), close button hides to tray instead of quitting (real quit via tray menu); tray menu quick actions (Check all quotas, Open Panel, Open Settings) with bilingual labels + `tray:action` IPC.
+- **What's new card**: once-per-version dismissible corner card (localStorage keyed by version) summarizing latest changes.
+- **Compare 2 Panel history archives**: mark two entries → side-by-side comparison (prompt, answers, judge, winner) in History modal.
+
 ## [0.11.1] — 2026-12-24
 ### Fixed
 - **Settings categories are now true pages** — clicking a category shows only that section (no scroll-to-section); active category highlighted; search filters the category list and jumps to the first match; content pane resets scroll on switch.

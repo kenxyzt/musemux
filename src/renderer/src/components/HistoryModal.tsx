@@ -50,7 +50,12 @@ const L = makeT({
   'Catatan disimpan': 'Note saved',
   'Ditandai favorit': 'Marked favorite',
   'Dihapus dari favorit': 'Removed from favorites',
-  'Tandai favorit': 'Toggle favorite'
+  'Tandai favorit': 'Toggle favorite',
+  'Bandingkan': 'Compare',
+  'Tutup perbandingan': 'Close compare',
+  'Bandingkan 2 arsip': 'Compare 2 archives',
+  'Maksimal 2 arsip buat dibandingin': 'Pick at most 2 archives to compare',
+  'Pilih 2 arsip buat dibandingin': 'Pick 2 archives to compare'
 })
 
 function cleanErr(err: unknown): string {
@@ -83,6 +88,18 @@ export function HistoryModal({ onClose, onToast }: { onClose(): void; onToast(te
   const [busyId, setBusyId] = useState<string | null>(null)
   const [q, setQ] = useState('')
   const [filter, setFilter] = useState<'all' | 'fav' | 'win'>('all')
+  const [compareIds, setCompareIds] = useState<string[]>([])
+
+  const toggleCompare = (id: string): void => {
+    setCompareIds((prev) => {
+      if (prev.includes(id)) return prev.filter((x) => x !== id)
+      if (prev.length >= 2) {
+        onToast(L('Maksimal 2 arsip buat dibandingin'), 'err')
+        return prev
+      }
+      return [...prev, id]
+    })
+  }
 
   const filtered = useMemo(() => {
     const needle = q.trim().toLowerCase()
@@ -211,6 +228,44 @@ export function HistoryModal({ onClose, onToast }: { onClose(): void; onToast(te
         </header>
 
         <div className="hmodal-body">
+          {compareIds.length > 0 && (
+            <section className="compare-box" aria-label={L('Bandingkan 2 arsip')}>
+              <header className="compare-head">
+                <strong>{L('Bandingkan 2 arsip')}</strong>
+                <button type="button" className="btn btn-ghost btn-sm" onClick={() => setCompareIds([])}>
+                  {L('Tutup perbandingan')}
+                </button>
+              </header>
+              {compareIds.length < 2 ? (
+                <p className="gmodal-hint">{L('Pilih 2 arsip buat dibandingin')}</p>
+              ) : (
+                <div className="compare-grid">
+                  {compareIds.map((id) => {
+                    const e = entries?.find((x) => x.id === id)
+                    if (!e) return null
+                    return (
+                      <div className="compare-col" key={id}>
+                        <div className="hentry-meta">
+                          <span className="hentry-date">{new Date(e.at).toLocaleString(lang, { dateStyle: 'medium', timeStyle: 'short' })}</span>
+                          {e.winnerLabel && <span className="hentry-chip is-win">★ {L('Pemenang: {label}', { label: e.winnerLabel })}</span>}
+                        </div>
+                        <p className="compare-prompt">{e.prompt}</p>
+                        <div className="compare-ans">
+                          {e.answers.map((a) => (
+                            <div key={a.accountId} className="compare-ans-row">
+                              <strong>{a.label}</strong>
+                              <span>{a.ok ? a.text : a.error ?? 'error'}</span>
+                            </div>
+                          ))}
+                        </div>
+                        {e.judge && <p className="compare-judge"><strong>{L('Juri — {label}', { label: e.judge.label })}:</strong> {e.judge.ok ? e.judge.text : e.judge.error ?? 'error'}</p>}
+                      </div>
+                    )
+                  })}
+                </div>
+              )}
+            </section>
+          )}
           <section className="hboard" aria-label={L('Leaderboard')}>
             <div className="hboard-title">
               <Icon name="check" size={13} /> <strong>{L('Leaderboard')}</strong>
@@ -278,6 +333,14 @@ export function HistoryModal({ onClose, onToast }: { onClose(): void; onToast(te
                       {e.winnerLabel && <span className="hentry-chip is-win">★ {L('Pemenang: {label}', { label: e.winnerLabel })}</span>}
                     </div>
                     <div className="hentry-actions">
+                      <button
+                        type="button"
+                        className={`btn btn-ghost btn-sm hentry-cmp${compareIds.includes(e.id) ? ' is-on' : ''}`}
+                        onClick={() => toggleCompare(e.id)}
+                        aria-pressed={compareIds.includes(e.id)}
+                      >
+                        {L('Bandingkan')}
+                      </button>
                       <button
                         type="button"
                         className={`btn btn-ghost btn-sm hentry-star${e.favorite ? ' is-on' : ''}`}

@@ -21,6 +21,10 @@ const EN: Record<string, string> = {
   Violet: 'Violet',
   Hijau: 'Green',
   'Merah muda': 'Pink',
+  'Tray & startup': 'Tray & startup',
+  'Atur perilaku jendela & autostart.': 'Window behavior & autostart.',
+  'Mulai otomatis saat login Windows (langsung sembunyi ke tray)': 'Launch at Windows login (start hidden in tray)',
+  'Tombol tutup (X) menyembunyikan ke tray — keluar lewat menu tray': 'Close button (X) hides to tray — quit from the tray menu',
   'Auto-update': 'Auto-update',
   'Cek update dari GitHub Releases. Installer unsigned — update tetap jalan, cuma SmartScreen awal aja.':
     'Check for updates from GitHub Releases. Installer is unsigned — updates still work, only the initial SmartScreen warning.',
@@ -1215,6 +1219,19 @@ export function SettingsModal({ settings, gateway, accountCount, accounts, onClo
             <p className="settings-note">
               {L('Alert dikirim ke webhook (Discord/Slack/generic): akun logout, kuota ≥ 90%, akun kena cooldown 30 mnt. Dedepe 5–30 mnt per event.')}
             </p>
+          </section>
+
+          <section className="settings-section">
+            <h3>{L('Tray & startup')}</h3>
+            <p className="settings-note">{L('Atur perilaku jendela & autostart.')}</p>
+            <label className="checkline">
+              <input type="checkbox" checked={settings.launchAtLogin === true} onChange={(e) => void window.musemux.updateSettings({ launchAtLogin: e.target.checked })} />
+              <span>{L('Mulai otomatis saat login Windows (langsung sembunyi ke tray)')}</span>
+            </label>
+            <label className="checkline">
+              <input type="checkbox" checked={settings.closeToTray === true} onChange={(e) => void window.musemux.updateSettings({ closeToTray: e.target.checked })} />
+              <span>{L('Tombol tutup (X) menyembunyikan ke tray — keluar lewat menu tray')}</span>
+            </label>
           </section>
 
           <section className="settings-section">

@@ -13,6 +13,7 @@ import { ShortcutsModal } from './components/ShortcutsModal'
 import { SettingsModal } from './components/SettingsModal'
 import { Sidebar, type AccountFilter } from './components/Sidebar'
 import { Toasts, type ToastItem } from './components/Toasts'
+import { WhatsNew } from './components/WhatsNew'
 import { TopBar } from './components/TopBar'
 import { formatCode } from './lib'
 import { makeT, setLang } from './i18n'
@@ -67,6 +68,23 @@ export function App() {
   const [paletteOpen, setPaletteOpen] = useState(false)
   const [toasts, setToasts] = useState<ToastItem[]>([])
   const [totp, setTotp] = useState<{ code: string; remaining: number } | null>(null)
+  const [wnDismissed, setWnDismissed] = useState(false)
+  useEffect(() => {
+    if (!state) return
+    try {
+      if (localStorage.getItem('whatsnew:' + state.settings.appVersion) === '1') setWnDismissed(true)
+    } catch {
+      /* noop */
+    }
+  }, [state?.settings.appVersion])
+  useEffect(
+    () =>
+      window.musemux.onTrayAction((action) => {
+        if (action === 'panel') setPanelOpen(true)
+        else if (action === 'settings') setSettingsOpen(true)
+      }),
+    []
+  )
   const [onboardDone, setOnboardDone] = useState<boolean>(() => {
     try {
       return localStorage.getItem('musemux:onboarded') === '1'
@@ -498,6 +516,19 @@ export function App() {
         />
       )}
 
+      {state && !wnDismissed && accounts.length > 0 && (
+        <WhatsNew
+          version={state.settings.appVersion}
+          onClose={() => {
+            try {
+              localStorage.setItem('whatsnew:' + state.settings.appVersion, '1')
+            } catch {
+              /* noop */
+            }
+            setWnDismissed(true)
+          }}
+        />
+      )}
       <Toasts toasts={toasts} />
     </div>
   )

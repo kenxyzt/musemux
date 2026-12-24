@@ -154,3 +154,9 @@ Order = impact ÷ risk. Items that need a real logged-in Muse account are marked
 ## v0.11.1 — Paged Settings + wide modal fix
 - [x] Settings nav click switches `activeSec` (only 1 `.settings-content > section` visible at a time — verified: Language → click Default proxy → only Default proxy shown); active item highlighted; search filters nav (verified: "Tailscale" → only Tailscale, auto-switched); no more scrollIntoView.
 - [x] Modal max-width fixed: old `.modal-settings { max-width: 580px }` was capping width; now `width/max-width: min(1260px, 96vw)`, height `min(880px, 92vh)`, content max-width 860px.
+
+
+## v0.12.0 — Tray & startup, What's new, Panel compare
+- [x] **Tray & startup** — settings `launchAtLogin` / `closeToTray` in vault; `setLoginItemSettings` sync at boot + update; window `close` handler hides to tray unless quitting; tray menu adds Cek semua kuota / Buka Panel / Buka Pengaturan (bilingual, rebuild on language change) → `tray:action` IPC consumed by App.
+- [x] **What's new card** — `WhatsNew.tsx` fixed corner card shown once per `appVersion` (localStorage `whatsnew:<version>`), dismiss button.
+- [x] **Compare 2 archives** — HistoryModal compare selection (max 2), side-by-side grid with prompt/answers/judge/winner, close compare.

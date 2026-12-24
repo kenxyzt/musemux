@@ -248,6 +248,10 @@ export interface PublicSettings {
   theme: ThemeId
   /** warna aksen */
   accent: AccentId
+  /** mulai otomatis saat login Windows (tersembunyi ke tray) */
+  launchAtLogin: boolean
+  /** tombol tutup jendela menyembunyikan ke tray (bukan keluar) */
+  closeToTray: boolean
 }
 
 export interface AppState {

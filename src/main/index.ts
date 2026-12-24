@@ -260,7 +260,9 @@ function publicSettings(): PublicSettings {
     tastes: st.tastes ?? [],
     language: st.language === 'en' ? 'en' : 'id',
     theme: st.theme === 'light' ? 'light' : 'dark',
-    accent: st.accent ?? 'amber'
+    accent: st.accent ?? 'amber',
+    launchAtLogin: st.launchAtLogin === true,
+    closeToTray: st.closeToTray === true
   }
 }
 
@@ -980,7 +982,7 @@ function registerIpc(): void {
     return out
   })
 
-  ipcMain.handle('settings:update', async (_e, patch: { defaultProxy?: string; autoQuotaEnabled?: boolean; autoQuotaHours?: number; desktopNotifications?: boolean; language?: 'id' | 'en'; theme?: 'dark' | 'light'; accent?: 'amber' | 'blue' | 'violet' | 'emerald' | 'rose' }): Promise<PublicSettings> => {
+  ipcMain.handle('settings:update', async (_e, patch: { defaultProxy?: string; autoQuotaEnabled?: boolean; autoQuotaHours?: number; desktopNotifications?: boolean; language?: 'id' | 'en'; theme?: 'dark' | 'light'; accent?: 'amber' | 'blue' | 'violet' | 'emerald' | 'rose'; launchAtLogin?: boolean; closeToTray?: boolean }): Promise<PublicSettings> => {
     if (patch && typeof patch.defaultProxy === 'string') vault.updateSettings({ defaultProxy: patch.defaultProxy.trim() })
     if (patch && typeof patch.autoQuotaEnabled === 'boolean') vault.updateSettings({ autoQuotaEnabled: patch.autoQuotaEnabled })
     if (patch && patch.autoQuotaHours !== undefined) {
@@ -991,6 +993,15 @@ function registerIpc(): void {
     if (patch && (patch.language === 'en' || patch.language === 'id')) vault.updateSettings({ language: patch.language })
     if (patch && (patch.theme === 'dark' || patch.theme === 'light')) vault.updateSettings({ theme: patch.theme })
     if (patch && ['amber', 'blue', 'violet', 'emerald', 'rose'].includes(patch.accent as string)) vault.updateSettings({ accent: patch.accent as 'amber' | 'blue' | 'violet' | 'emerald' | 'rose' })
+    if (patch && typeof patch.launchAtLogin === 'boolean') {
+      vault.updateSettings({ launchAtLogin: patch.launchAtLogin })
+      try {
+        app.setLoginItemSettings({ openAtLogin: patch.launchAtLogin, path: process.execPath, args: ['--hidden'] })
+      } catch {
+        /* opsional */
+      }
+    }
+    if (patch && typeof patch.closeToTray === 'boolean') vault.updateSettings({ closeToTray: patch.closeToTray })
     for (const acc of vault.list()) {
       if ((acc.proxy?.mode ?? 'default') === 'default') await views.reapplyProxy(acc.id)
     }
@@ -1265,6 +1276,7 @@ function saveWindowBounds(): void {
 }
 
 let tray: Tray | null = null
+let isQuitting = false
 let trayMenuSig = ''
 
 function trayTooltip(): string {
@@ -1282,16 +1294,25 @@ function refreshTray(forceMenu = false): void {
     tray.setToolTip(trayTooltip())
     const rt = gateway?.runtime()
     const sig = `${rt?.running ? 'on' : 'off'}:${rt?.port ?? 0}`
-    if (!forceMenu && sig === trayMenuSig) return
-    trayMenuSig = sig
+    const en = vault.getSettings().language === 'en'
+    const sig2 = `${sig}:${en ? 'en' : 'id'}`
+    if (!forceMenu && sig2 === trayMenuSig) return
+    trayMenuSig = sig2
+    const sendAction = (action: string): void => {
+      showMainWindow()
+      getWin()?.webContents.send('tray:action', action)
+    }
     tray.setContextMenu(
       Menu.buildFromTemplate([
-        { label: 'Buka MuseMux', click: () => showMainWindow() },
-        { label: 'Sembunyikan ke tray (Ctrl+Alt+M)', click: () => getWin()?.hide() },
+        { label: en ? 'Open MuseMux' : 'Buka MuseMux', click: () => showMainWindow() },
+        { label: en ? 'Check all quotas' : 'Cek semua kuota', click: () => void checkAllQuotas() },
+        { label: en ? 'Open Panel (Best-of-N)' : 'Buka Panel (Best-of-N)', click: () => sendAction('panel') },
+        { label: en ? 'Open Settings' : 'Buka Pengaturan', click: () => sendAction('settings') },
+        { label: en ? 'Hide to tray (Ctrl+Alt+M)' : 'Sembunyikan ke tray (Ctrl+Alt+M)', click: () => getWin()?.hide() },
         { type: 'separator' },
-        { label: rt?.running ? `Gateway jalan · 127.0.0.1:${rt.port}` : 'Gateway mati', enabled: false },
+        { label: rt?.running ? `${en ? 'Gateway running' : 'Gateway jalan'} · 127.0.0.1:${rt.port}` : en ? 'Gateway off' : 'Gateway mati', enabled: false },
         { type: 'separator' },
-        { label: 'Keluar', click: () => app.quit() }
+        { label: en ? 'Quit' : 'Keluar', click: () => app.quit() }
       ])
     )
   } catch {
@@ -1362,6 +1383,12 @@ function createWindow(): void {
   w.once('ready-to-show', () => {
     // --hidden (autostart): jangan tampilkan window, tetap ke tray
     if (!process.argv.includes('--hidden')) w.show()
+  })
+  w.on('close', (e) => {
+    if (!isQuitting && vault.getSettings().closeToTray) {
+      e.preventDefault()
+      w.hide()
+    }
   })
   w.on('closed', () => {
     mainWindow = null
@@ -1482,6 +1509,11 @@ async function bootstrap(): Promise<void> {
   Menu.setApplicationMenu(null)
   registerIpc()
   registerUpdater(getWin)
+  try {
+    app.setLoginItemSettings({ openAtLogin: vault.getSettings().launchAtLogin === true, path: process.execPath, args: ['--hidden'] })
+  } catch {
+    /* opsional */
+  }
   createWindow()
   setupTray()
   try {
@@ -1532,6 +1564,7 @@ if (!gotLock) {
 
   app.on('window-all-closed', () => app.quit())
   app.on('before-quit', () => {
+    isQuitting = true
     try {
       globalShortcut.unregisterAll()
     } catch {

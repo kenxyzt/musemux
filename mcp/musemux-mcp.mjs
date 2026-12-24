@@ -18,7 +18,7 @@ const KEY = (process.env.MUSEMUX_KEY || process.env.MUSEHUB_KEY || '').trim()
 const MODEL = process.env.MUSEMUX_MODEL || process.env.MUSEHUB_MODEL || 'muse'
 const timeoutEnv = Number(process.env.MUSEMUX_TIMEOUT_MS || process.env.MUSEHUB_TIMEOUT_MS)
 const TIMEOUT_MS = timeoutEnv > 0 ? timeoutEnv : 180000
-const VERSION = '0.11.1'
+const VERSION = '0.12.0'
 const DEFAULT_PROTOCOL = '2024-11-05'
 
 function send(obj) {
